@@ -39,6 +39,12 @@
   const ranking = records => [...records].sort((a,b)=>b.base-a.base);
   const scenicHeatMax = Math.max(1,...qdn.scoped('all').map(spot=>spot.base));
   const seriesWindow = `${qdn.lastWindow}–${qdn.snapshotTime}`;
+  function periodLabel(start) {
+    const [hour,minute]=start.split(':').map(Number);
+    const end=hour*60+minute+15;
+    const clock=[Math.floor(end/60),end%60].map(value=>String(value).padStart(2,'0')).join(':');
+    return `${start}–${clock}`;
+  }
   const showNumber = value => value == null ? '—' : format(value);
   const showAverage = value => showNumber(value==null?null:Math.round(value));
   const statStart = () => qdn.day(state.period-1,state.end);
@@ -110,29 +116,32 @@
     const sample=spot?qdn.scenicMonitor(spot):{};
     const series = qdn.regionSeries(state.county,state.trend);
     const latest = qdn.regionPoint(state.county,state.trend);
-    const top = series.reduce((best,point)=>point.value!=null && (!best || point.value>best.value)?point:best,null);
-    const totalPoint = qdn.regionPoint(state.county,'total');
-    const visitorPoint = qdn.regionPoint(state.county,'visitor');
+    const totalSeries=state.trend==='total'?series:qdn.regionSeries(state.county,'total');
+    const top = totalSeries.reduce((best,point)=>point.value!=null && (!best || point.value>best.value)?point:best,null);
+    const totals=qdn.regionTotals(state.county);
     const current = counties.filter(county=>county.status==='有效');
     const ranked = [...current].sort((a,b)=>b.value-a.value).map(county=>({...county,label:county.name}));
     const incomplete = series.some(point=>point.value==null);
     const unit = qdn.flowUnit;
     const scopeLabel = state.county==='all'?'全州':qdn.countyName(state.county);
-    const context = point => scopeLabel+' · '+(point.status==='有效'?seriesWindow:point.status==='延迟'?point.label+' 起 · 延迟':point.status);
+    const asOf=`${qdn.snapshotDate} ${qdn.snapshotTime}`;
+    const hourStart=qdn.lastWindow.slice(0,2)+':00';
+    const headline=(label,value,icon,color,period)=>
+      [label,showNumber(value),value==null?'':unit,icon,color,`${scopeLabel} · ${period} · ${value==null?'暂无数据':'演示'}`];
     const kpis = metricRow([
-      ['最新窗口总客流',showNumber(totalPoint.value),totalPoint.value!=null?unit:'','◈',tone.teal,context(totalPoint)],
-      ['最新窗口访客流',showNumber(visitorPoint.value),visitorPoint.value!=null?unit:'','▥',tone.cyan,context(visitorPoint)],
-      ['今日窗口峰值',showNumber(top?.value),top?unit:'','↗',tone.gold,top?`${flowLabels[state.trend]} · ${top.label} 起${incomplete?' · 覆盖不全':''}`:latest.status],
-      ['同窗到数县市',format(current.length),`/ ${qdn.counties.length}`,'◎',tone.blue,`全州县市 · ${flowLabels[state.trend]}`]
+      headline('年总客流',totals.year,'◈',tone.teal,`${qdn.snapshotDate.slice(0,4)} 年累计至 ${asOf.slice(5)}`),
+      headline('今日总客流',totals.day,'▥',tone.cyan,`截至 ${qdn.snapshotTime}`),
+      headline('本小时客流',totals.hour,'◎',tone.blue,`${hourStart}–${qdn.snapshotTime}`),
+      headline('今日峰值客流',top?.value,'↗',tone.gold,top?`${periodLabel(top.label)} · 15 分钟峰值`:'截至 '+qdn.snapshotTime)
     ]);
-    const leaders = panel('县市客流排行',`<div class="rank-scroll" aria-label="同窗县市客流排行">${chart.bars(ranked,{suffix:unit,action:'data-county',actionLabel:'查看县市趋势',selected:state.county,limit:16})}</div>`+
+    const leaders = panel('县市客流排行',`<div class="rank-scroll" aria-label="县市客流排行">${chart.bars(ranked,{suffix:unit,action:'data-county',actionLabel:'查看县市趋势',selected:state.county,limit:16})}</div>`+
       `<p class="panel-note">${seriesWindow} · ${flowLabels[state.trend]} · ${ranked.length} 个县市</p>`,{action:source('排行口径','county'),cls:'traffic-rank'});
     const briefing = panel('景区运行提示',`<div class="brief-values"><div><b>${records.length}</b><span>示例景区</span></div><div><b>${records.filter(spot=>rate(spot)>=80).length}</b><span>高承载演示</span></div></div>
       <button class="jump-link" data-page="public">查看天气、监控与值班表 <span>↗</span></button>`,{cls:'live-brief'});
     const trend = panel('今日分时客流',tabs('trend',Object.entries(flowLabels),state.trend,'趋势口径')+
       `<div class="trend-meta"><span>${scopeLabel} · ${flowLabels[state.trend]} / ${unit}</span><b>${showNumber(latest.value)}</b></div>`+
       (series.length?chart.trend(series,unit,{height:183,tone:state.trend==='total'?tone.teal:tone.blue,timeLabel:' 起'}):chart.empty('该范围的'+flowLabels[state.trend]+'未接入'))+
-      `<p class="panel-note">${latest.status==='延迟'?'最近有效窗口 '+latest.label+' 起 · 延迟':incomplete?'部分窗口暂无数据，趋势图断线显示':'横轴为每个数据窗口的开始时间'}</p>`,{tag:'15 分钟',cls:'live-trend'});
+      `<p class="panel-note">${latest.status==='延迟'?'最近更新 '+periodLabel(latest.label)+' · 数据延迟':incomplete?'部分时段暂无数据，趋势图断线显示':'每个点表示从标注时间起的 15 分钟客流'}</p>`,{tag:'15 分钟',cls:'live-trend'});
     const stale = counties.filter(county=>county.status==='延迟');
     const unconfigured = counties.filter(county=>county.status==='未接入');
     const arrivals = `<div class="arrival-summary"><span>延迟 <b>${stale.map(county=>county.name+' '+county.label).join('、')||'无'}</b></span>
@@ -150,8 +159,8 @@
       ${records.map(record=>`<option value="${record.id}" ${record.id===spot?.id?'selected':''}>${record.name}</option>`).join('')||'<option>当前区县无景区点位</option>'}</select></label>`;
     const legend=showHeat
       ? (records.length?`<div class="map-legend" aria-label="景区热力色阶"><span>低</span><span class="heat-gradient" aria-hidden="true"></span><span>高</span></div>
-        <span>${records.length} 处景区 · ${seriesWindow} · 窗口客流示意</span>`:'<span>当前区县暂无示例景区</span>')
-      : `<div class="map-legend" aria-label="县市客流分级"><span>${flowLabels[state.trend]}低</span><span class="map-swatches">${flowLevels.map(color=>`<i style="--swatch:${color}"></i>`).join('')}</span><span>高</span><span><i style="--swatch:${unavailableColor}"></i>未到数</span></div><span>${seriesWindow} · 同一窗口</span>`;
+        <span>${records.length} 处景区 · ${seriesWindow} · 客流演示</span>`:'<span>当前区县暂无示例景区</span>')
+      : `<div class="map-legend" aria-label="县市客流分级"><span>${flowLabels[state.trend]}低</span><span class="map-swatches">${flowLevels.map(color=>`<i style="--swatch:${color}"></i>`).join('')}</span><span>高</span><span><i style="--swatch:${unavailableColor}"></i>未到数</span></div><span>${seriesWindow}</span>`;
     return `<section class="p-panel map-panel">
       <header class="p-panel-head"><h3>全州客流一张图</h3><button data-reset-map>返回全州</button></header>
       <div class="map-toolbar">${tabs('map-mode',[['county','县市客流'],['spot','景区点位']],state.mapMode,'地图图层')}${select}</div>
@@ -382,18 +391,18 @@
     return compact?chart.donut(ordered,center,'样本占比'):chart.bars(ordered,{tone:chart.colors[index%chart.colors.length]});
   }
   function historyCoverage(record) {
-    if (!record.count) return '所选范围及周期暂无留存窗口';
+    if (!record.count) return '所选范围及周期暂无历史客流';
     const first=record.observed[0].date;
     const last=record.observed.at(-1).date;
-    return `实际覆盖 ${first===last?first:first+' 至 '+last} · 有效窗口 ${format(record.count)} / ${format(record.expected)}`;
+    return `实际覆盖 ${first===last?first:first+' 至 '+last} · 有效时段 ${format(record.count)} / ${format(record.expected)}`;
   }
   function historyPoints(record,metric) {
     return record.days.map(day=>({label:day.date,value:metric==='peak'?day.peak?.value??null:day.average==null?null:Math.round(day.average)}));
   }
   function windowSummaries(record) {
     const rows = [...record.observed].reverse().slice(0,6);
-    if (!rows.length) return chart.empty('暂无有效窗口');
-    return `<table class="duty-table history-table"><thead><tr><th>日期</th><th>峰值 / 窗口</th><th>均值</th><th>有效窗</th></tr></thead>
+    if (!rows.length) return chart.empty('暂无有效时段');
+    return `<table class="duty-table history-table"><thead><tr><th>日期</th><th>峰值 / 时间</th><th>均值</th><th>已更新时段</th></tr></thead>
       <tbody>${rows.map(day=>`<tr><td>${day.date.slice(5)}</td><td>${format(day.peak.value)} <small>${day.peak.label}</small></td>
       <td>${showAverage(day.average)}</td><td class="${day.count<96?'history-incomplete':''}">${day.count}/96</td></tr>`).join('')}</tbody></table>`;
   }
@@ -412,19 +421,19 @@
     const peakDay = record?.peakDay;
     const unit = qdn.flowUnit;
     const kpis = record?.count ? metricRow([
-      ['周期内窗口峰值',format(peakDay.peak.value),unit,'↗',tone.teal,`${peakDay.date} ${peakDay.peak.label} 起${record.count<record.expected?' · 已观测':''}`],
-      ['有效窗口均值',showAverage(record.average),unit,'▤',tone.cyan,'按有效 15 分钟窗口计算'],
-      ['有效窗口数',format(record.count),`/ ${format(record.expected)}`,'◈',tone.gold,'缺窗按缺失处理'],
-      ['全天完整日期',record.completeDays,`/ ${state.period} 天`,'◇',tone.blue,'全天 96 个有效窗口']
+      ['统计期内客流峰值',format(peakDay.peak.value),unit,'↗',tone.teal,`${peakDay.date} ${peakDay.peak.label} 起${record.count<record.expected?' · 已观测':''}`],
+      ['有效时段均值',showAverage(record.average),unit,'▤',tone.cyan,'按已更新的 15 分钟时段计算'],
+      ['有效时段数',format(record.count),`/ ${format(record.expected)}`,'◈',tone.gold,'每 15 分钟更新一次'],
+      ['全天完整日期',record.completeDays,`/ ${state.period} 天`,'◇',tone.blue,'全天 96 个 15 分钟时段']
     ]) : '';
     const historyPanels = panel('历史客流趋势',
       `<div class="history-chart-tools">${tabs('history-flow',Object.entries(flowLabels),state.historyFlow,'历史客流类型')}
-      ${tabs('history-metric',[['peak','日内峰值'],['average','窗口均值']],state.historyMetric,'历史趋势指标')}</div>`+
+      ${tabs('history-metric',[['peak','日内峰值'],['average','时段均值']],state.historyMetric,'历史趋势指标')}</div>`+
       (record.count?chart.trend(historyPoints(record,state.historyMetric),unit,{width:670,height:164,labels:7}):chart.empty('暂无可用历史曲线'))+
-      `<p class="panel-note">${historyCoverage(record)}${record.count && record.count<record.expected?' · 有缺口':''}</p>`,{tag:'实时窗口留存 · 演示',cls:'batch-trend'})+
-      panel('按日窗口统计',windowSummaries(record),{action:source('上期对比','compare'),cls:'batch-rank'});
+      `<p class="panel-note">${historyCoverage(record)}${record.count && record.count<record.expected?' · 有缺口':''}</p>`,{tag:'15 分钟历史数据 · 演示',cls:'batch-trend'})+
+      panel('每日客流明细',windowSummaries(record),{action:source('上期对比','compare'),cls:'batch-rank'});
     return `<section class="report-section" aria-labelledby="stats-history">
-      ${sectionHeading('stats-history','历史客流',`${scope()} · ${statDates()} · 15 分钟窗口留存演示`,source('历史客流口径','batch'))}
+      ${sectionHeading('stats-history','历史客流',`${scope()} · ${statDates()} · 15 分钟历史数据演示`,source('历史客流口径','batch'))}
       ${kpis}<div class="stats-layout stats-overview history-panels">${historyPanels}</div></section>`+sections.join('');
   }
 
@@ -502,12 +511,12 @@
       <button class="jump-link" data-info="duty">查看州级示例班表 <span>↗</span></button>`:chart.empty('暂无已发布班表')}`,{tag:'州级 · 示例',cls:'public-duty'});
     const cameras = records.map(spot=>cameraTile(spot,0));
     const monitors = panel('重点景区监控',`<div class="camera-grid">${cameras.join('')||chart.empty('当前范围暂无示例监控点')}</div>`,{tag:'通道状态演示',cls:'monitors'});
-    const crowd = panel('景区客流',`<div class="crowd-heading"><span>景区 / 预测峰值</span><span>窗口客流</span><span>承载率</span></div><div class="crowd-list">${ranking(records).map(spot=>{
+    const crowd = panel('景区客流',`<div class="crowd-heading"><span>景区 / 预测峰值</span><span>时段客流</span><span>承载率</span></div><div class="crowd-list">${ranking(records).map(spot=>{
       const peak=qdn.forecastPeak(spot);
       return `<button data-spot="${spot.id}" class="crowd-row" style="--warn-tone:${risk(spot)};--fill:${Math.min(rate(spot),100)}%">
         <span>${spot.name}<small>${qdn.countyName(spot.county)}${peak?` · ${peak.label} / ${format(peak.value)} 人`:''}</small></span><b>${format(spot.base)}</b><strong>${chart.percent(rate(spot))}</strong><i></i>
       </button>`;
-      }).join('')||chart.empty()}</div><p class="panel-note">数据来源 · ${scenicTrafficSource} · 演示 · ${seriesWindow}。预测峰值、窗口客流与在园承载分别统计。</p>`,
+      }).join('')||chart.empty()}</div><p class="panel-note">数据来源 · ${scenicTrafficSource} · 演示 · ${seriesWindow}。预测峰值、时段客流与在园承载分别统计。</p>`,
       {action:source('查看口径','capacity'),cls:'crowd-panel'});
     const indicators = `<div class="public-map-metrics" aria-label="景区运行指标">
       ${[['生效天气预警',activeCount,'条'],['客流监测景区',records.length,'处'],['承载率达 80%',records.filter(spot=>rate(spot)>=80).length,'处']].map(([label,value,unit])=>
@@ -605,7 +614,7 @@
     content.innerHTML = state.page==='live'?liveView(records,counties):state.page==='stats'?statsView():publicView(records);
     $('#source-caption').innerHTML = state.page==='live'
       ? '高德实时搜导、行政区客流及围栏洞察 · 演示快照　'+source('指标口径','amap')
-      : state.page==='stats'?'高德历史窗口与先机 T+2 · 演示　'+source('指标口径','batch')
+      : state.page==='stats'?'高德历史客流与先机 T+2 · 演示　'+source('指标口径','batch')
       : '天气、视频与值守对接演示　'+source('数据来源','public');
     if (state.page==='live') mountMap(records,counties,liveMapView);
     if (state.page==='public') mountPublicMap(records);
@@ -654,11 +663,11 @@
         }).join('')}</div>`;
       }
       const record=qdn.windowHistory(spot.id,'total',detailPeriod,detailDate);
-      if (!record.count) return context+chart.empty('该景区在所选周期暂无留存窗口');
+      if (!record.count) return context+chart.empty('该景区在所选周期暂无历史客流');
       return context+`<div class="sd-bottom-grid">
-        ${detailSection('景区日内窗口峰值',chart.trend(historyPoints(record,'peak'),qdn.flowUnit,{width:555,height:195,labels:5})+
+        ${detailSection('景区每日客流峰值',chart.trend(historyPoints(record,'peak'),qdn.flowUnit,{width:555,height:195,labels:5})+
           `<p>${historyCoverage(record)}</p>`)}
-        ${detailSection('按日窗口统计',windowSummaries(record))}
+        ${detailSection('每日客流明细',windowSummaries(record))}
       </div>`;
     }
     const forecast = qdn.forecasts[spot.id];
@@ -666,14 +675,14 @@
     const observed = qdn.scenicSeries(spot);
     const predicted = forecast?.points.map(([label,value])=>({label,value,forecast:true}))??[];
     return `<div class="sd-top scenic-live">
-      <section class="sd-traffic"><div class="sd-main-kpi"><div><span>景区窗口客流<small>${seriesWindow}</small></span><b>${format(spot.base)}<em>人</em></b></div></div>
+      <section class="sd-traffic"><div class="sd-main-kpi"><div><span>景区时段客流<small>${seriesWindow}</small></span><b>${format(spot.base)}<em>人</em></b></div></div>
         <div class="sd-daily-kpis"><div><span>在园人数</span><b>${format(qdn.onSite[spot.id])}<em>人</em></b></div>
-        <div><span>预测窗口峰值<small>${peak?peak.label+' 起':'暂无预测'}</small></span><b>${showNumber(peak?.value)}<em>${peak?'人':''}</em></b></div></div>
+        <div><span>预测客流峰值<small>${peak?peak.label+' 起':'暂无预测'}</small></span><b>${showNumber(peak?.value)}<em>${peak?'人':''}</em></b></div></div>
         <div class="sd-capacity"><div><span>瞬时承载量</span><b>${format(spot.capacity)}<em>人</em></b></div>
         <div><span>瞬时承载率</span><b style="color:${risk(spot)}">${chart.percent(rate(spot))}<em>演示</em></b></div></div>
       </section><section class="sd-trend"><h3>景区分时客流<span>人</span></h3>
         ${chart.trend([...observed,...predicted],'人',{width:510,height:197,timeLabel:' 起',labels:6})}
-        <div class="sd-chart-key"><i></i>观测窗口${forecast?`<i class="forecast-key"></i>预测窗口 <span>${forecast.issued} 发布</span>`:''}</div>
+        <div class="sd-chart-key"><i></i>已更新客流${forecast?`<i class="forecast-key"></i>预测客流 <span>${forecast.issued} 发布</span>`:''}</div>
       </section><section class="sd-image">
         <div class="scenic-heat-metrics"><div><span>关注热度</span><b>${format(spot.attention)}</b><small>指数 · 演示</small></div>
         <div><span>导航热度</span><b>${format(spot.navi)}</b><small>指数 · 演示</small></div></div>
@@ -700,25 +709,25 @@
   }
   const notes = {
     search:['高德实时搜导口径',
-      '<dl><dt>热度指数</dt><dd><code>/rest/rt/voi/index</code> 按 <code>voi</code> 和窗口分别查询关注、导航指数。</dd><dt>搜导洞察</dt><dd><code>/rest/rt/voi/profile</code> 的入参表按 <code>search</code>、<code>navi</code> 分人群，文档调用示例另用了 <code>attention</code>，联调以正式口径为准。</dd><dt>年龄</dt><dd>演示按文档示例的年龄组展示。实际年龄分组、分母和缺失项按接口结果。</dd></dl>'],
+      '<dl><dt>热度指数</dt><dd><code>/rest/rt/voi/index</code> 按 <code>voi</code> 和统计时段分别查询关注、导航指数。</dd><dt>搜导洞察</dt><dd><code>/rest/rt/voi/profile</code> 的入参表按 <code>search</code>、<code>navi</code> 分人群，文档调用示例另用了 <code>attention</code>，联调以正式口径为准。</dd><dt>年龄</dt><dd>演示按文档示例的年龄组展示。实际年龄分组、分母和缺失项按接口结果。</dd></dl>'],
     county:['县市客流排行口径',
-      '<p>高德 <code>/rest/rt/fence/flow</code> 每个开通的县市围栏提供一个窗口值。大屏对同一个 <code>ds</code>、<code>flowType</code>、粒度和单位的有效值排序。有效 0 纳入排行。延迟、缺数和未接入单独标记。全州采用独立州级任务。</p>'],
+      '<p>高德 <code>/rest/rt/fence/flow</code> 每个开通的县市围栏提供指定时段的客流值。大屏对同一个 <code>ds</code>、<code>flowType</code>、粒度和单位的有效值排序。有效 0 纳入排行。延迟、缺数和未接入单独标记。全州采用独立州级任务。</p>'],
     insight:['景区热力总览口径',
-      '<p>热力使用百度 LBS 景区窗口客流演示值，在当前区县范围内按景区坐标绘制连续热区。总览使用全州样例的统一色阶，扩散范围和绿色底色用于示意。</p>'],
+      '<p>热力使用百度 LBS 景区时段客流演示值，在当前区县范围内按景区坐标绘制连续热区。总览使用全州样例的统一色阶，扩散范围和绿色底色用于示意。</p>'],
     amap:['高德实时数据口径',
-      '<dl><dt>总客流与访客流</dt><dd>高德 API 2.0 将两种查询分别命名为 <code>total_flow</code>（总客流）及 <code>visit_flow</code>（访客流）。文档仅列类型，访客识别条件、是否去重及正式单位需与高德确认。</dd><dt>数值怎么取</dt><dd>正式接入时，在 <code>/rest/rt/fence/flow</code> 用同一 <code>areaId</code>、<code>ds</code> 和 <code>timeType=15m</code> 分别查询两种类型，各取自己的 <code>data.index_data.query[0].index</code>。页面当前为分别设置的演示值。</dd><dt>全州与县市</dt><dd>全州值来自独立州级任务。县市对比仅纳入同窗同类型的有效结果。跨窗口累计需独立结果。</dd><dt>景区围栏画像</dt><dd>通过 <code>/rest/rt/fence/profile</code> 按已开通的围栏、客流类型和时间窗口查询。</dd></dl>'],
+      '<dl><dt>总客流与访客流</dt><dd>高德 API 2.0 将两种查询分别命名为 <code>total_flow</code>（总客流）及 <code>visit_flow</code>（访客流）。文档仅列类型，访客识别条件、是否去重及正式单位需与高德确认。</dd><dt>数值怎么取</dt><dd>正式接入时，在 <code>/rest/rt/fence/flow</code> 用同一 <code>areaId</code>、<code>ds</code> 和 <code>timeType=15m</code> 分别查询两种类型，各取自己的 <code>data.index_data.query[0].index</code>。页面当前为分别设置的演示值。</dd><dt>全州与县市</dt><dd>全州值来自独立州级任务。县市对比仅纳入同一时段、同一客流类型的有效结果。首页年、日及本小时客流采用独立演示值，正式接入需获取相应统计区间的汇总结果。今日峰值取当天已取得的 15 分钟总客流最大值。</dd><dt>景区围栏画像</dt><dd>通过 <code>/rest/rt/fence/profile</code> 按已开通的围栏、客流类型和统计时段查询。</dd></dl>'],
     batch:['统计汇总口径',
-      '<dl><dt>历史留存窗口</dt><dd>日内峰值取该日有效窗口最大值。窗口均值按有效窗数计算，返回 0 的窗口参与，缺失窗口留空。全天 96 个窗口。日累计到访与周期独立游客需独立数据。</dd><dt>先机 T+2</dt><dd>周期筛选后按交付结果标注实际覆盖、批次和样本。有单日快照时显示快照日期。常驻地与活跃地分别展示。消费与出行图表展示标签分布。<code>UV</code> 为人口指数。</dd></dl>'],
+      '<dl><dt>历史客流</dt><dd>日内峰值取该日有效时段最大值。时段均值按已更新的时段数计算，返回 0 的时段也参与，缺失时段留空。全天共 96 个 15 分钟时段。日累计到访与周期独立游客需独立数据。</dd><dt>先机 T+2</dt><dd>周期筛选后按交付结果标注实际覆盖、批次和样本。有单日快照时显示快照日期。常驻地与活跃地分别展示。消费与出行图表展示标签分布。<code>UV</code> 为人口指数。</dd></dl>'],
     public:['公共数据来源',
       '<dl><dt>天气预警</dt><dd>对接气象预警，展示关联区县和景区、发布时间及有效期。当前为演练案例。</dd><dt>重点景区监控</dt><dd>对接景区视频平台。频道位置为示意，视频待接入。</dd><dt>节假日值班表</dt><dd>州级值守安排以文旅主管部门班表为准。原型使用岗位示例。</dd><dt>景区客流</dt><dd>数据来源为百度 LBS，原型使用演示值。瞬时承载率采用景区在园人数 ÷ 瞬时承载量。</dd></dl>'],
     capacity:['客流与瞬时承载口径',
-      '<p>景区客流来源为百度 LBS，原型的景区窗口客流、预测和在园人数使用对应的演示值。瞬时承载率 = 景区在园人数 ÷ 景区核定瞬时承载量。80% 为演示高亮阈值，正式阈值由景区主管部门配置。</p>']
+      '<p>景区客流来源为百度 LBS，原型的景区时段客流、预测和在园人数使用对应的演示值。瞬时承载率 = 景区在园人数 ÷ 景区核定瞬时承载量。80% 为演示高亮阈值，正式阈值由景区主管部门配置。</p>']
   };
   function showComparison() {
     const previousEnd=qdn.day(state.period,state.end);
     const current=qdn.windowHistory(state.county,state.historyFlow,state.period,state.end);
     const previous=qdn.windowHistory(state.county,state.historyFlow,state.period,previousEnd);
-    const metric=state.historyMetric==='peak'?'周期内窗口峰值':'有效窗口均值';
+    const metric=state.historyMetric==='peak'?'统计期内客流峰值':'有效时段均值';
     const measure=entry=>state.historyMetric==='peak'?entry.peakDay?.peak.value:entry.average;
     const currentValue=measure(current);
     const previousValue=measure(previous);

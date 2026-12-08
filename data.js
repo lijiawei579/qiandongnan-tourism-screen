@@ -20,6 +20,22 @@ const qdn = (() => {
     '522635':{total:0,visitor:0}, '522636':{total:12300,visitor:null}
   };
   const flowUnit = '人';
+  // Independent demo totals. Production totals must come from interval-specific results.
+  const demoTotals = {
+    all:[102684300,742860,496280],
+    '522601':[21568200,152430,95360], '522622':[5413700,46380,29240],
+    '522623':[3578400,28590,18410], '522625':[8961200,68540,39820],
+    '522626':[2875600,25760,16290], '522627':[5714300,49120,31150],
+    '522628':[4215800,32590,21180], '522629':[5198600,38470,null],
+    '522630':[4632900,34380,22310], '522631':[9817500,72950,47260],
+    '522632':[6864700,44830,28670], '522633':[6342200,42380,26820],
+    '522634':[7943600,60240,36910], '522635':[4278500,0,0],
+    '522636':[3057100,24260,15410]
+  };
+  function regionTotals(id) {
+    const [year,day,hour]=demoTotals[id]??[];
+    return {year,day,hour};
+  }
   const firstWindowDay = '2026-11-06';
   const historicalEnd = '2026-12-06';
   const monitorSamples = {
@@ -227,5 +243,5 @@ const qdn = (() => {
     });
   }
   return {snapshotDate,batchDate,lastWindow,snapshotTime,historicalEnd,firstWindowDay,flowUnit,counties,alerts,holidays,onSite,forecasts,
-    lookup,countyName,scoped,day,scenicSeries,interestSeries,forecastPeak,camera,windowHistory,scenicMonitor,distribution,regionSeries,regionPoint};
+    lookup,countyName,scoped,day,scenicSeries,interestSeries,forecastPeak,camera,windowHistory,scenicMonitor,distribution,regionSeries,regionPoint,regionTotals};
 })();
