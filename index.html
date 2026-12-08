@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>黔东南数智文旅大屏</title>
+  <link rel="stylesheet" href="vendor/leaflet.css">
+  <link rel="stylesheet" href="guiyang-components.css">
+  <link rel="stylesheet" href="scenic-overview.css">
+  <link rel="stylesheet" href="dashboard.css?v=8">
+  <link rel="stylesheet" href="legacy-theme.css?v=2">
+  <link rel="stylesheet" href="insights.css?v=5">
+  <script defer src="vendor/leaflet.js"></script>
+  <script defer src="boundaries.js"></script>
+  <script defer src="data.js?v=7"></script>
+  <script defer src="charts.js?v=4"></script>
+  <script defer src="insights-data.js?v=1"></script>
+  <script defer src="tag-catalogue.js?v=1"></script>
+  <script defer src="dashboard.js?v=12"></script>
+</head>
+<body>
+  <main class="panorama" id="dashboard">
+    <div class="panorama-top">
+      <header class="panorama-header">
+        <div class="header-left"><span class="header-signal"></span><span>黔东南州 · 文旅运行全景</span></div>
+        <div class="panorama-brand">
+          <span class="brand-lines" aria-hidden="true"></span>
+          <h1>黔东南数智文旅大屏</h1>
+          <span class="brand-lines right" aria-hidden="true"></span>
+        </div>
+        <div class="header-right"><span class="demo-indicator">演示数据</span><button id="fullscreen" type="button">⛶ 全屏</button></div>
+      </header>
+      <div class="panorama-toolbar">
+        <nav class="primary-nav" aria-label="大屏栏目">
+          <button data-page="live" aria-current="page">今日实况</button>
+          <button data-page="stats">统计分析</button>
+          <button data-page="public">公共数据</button>
+        </nav>
+        <div id="view-controls" class="view-controls"></div>
+      </div>
+      <div id="report-index" class="report-index" hidden></div>
+    </div>
+    <div id="page-content"></div>
+    <footer class="panorama-footer">
+      <span id="source-caption"></span><span>北京时间 <time id="clock"></time></span>
+    </footer>
+  </main>
+  <dialog id="weather-impact" class="weather-impact" aria-labelledby="weather-impact-heading"></dialog>
+  <dialog id="scenic-detail" class="scenic-detail" aria-labelledby="scenic-heading"></dialog>
+  <dialog id="information" class="info-dialog" aria-labelledby="info-heading"></dialog>
+</body>
+</html>
