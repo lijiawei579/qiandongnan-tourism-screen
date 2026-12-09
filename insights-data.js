@@ -29,7 +29,7 @@ const insightsData = (() => {
       ['company_type','行业分布','bars'],['age_10','年龄分布 · 10 段','columns']
     ]],
     ['assets','资产消费',[
-      ['asset_level','资产等级','columns'],['consumption_level_new','消费水平','columns'],
+      ['property_level_new','资产等级','columns'],['consumption_level_new','消费水平','columns'],
       ['dining_consum_level','餐饮消费水平','columns'],['has_car','车辆拥有情况','ring'],
       ['property_type','住宅类型','ring'],['housing_price_level','房价等级','columns'],['energy_type','车辆能源类型','bars']
     ]],
