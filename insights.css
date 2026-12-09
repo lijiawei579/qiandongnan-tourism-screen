@@ -6,10 +6,41 @@ html { scroll-padding-top:calc(var(--dashboard-top-height, 0px) + 8px); }
   background:#061e35f5; box-shadow:0 6px 16px #020c1f72;
 }
 .panorama-toolbar { background:#061e35f2; }
-.live-capacity-layout { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(325px,1fr); gap:12px; }
-.live-capacity-charts { display:grid; min-width:0; gap:12px; }
-.live-capacity-charts { align-content:start; }
-.live-capacity-charts .live-trend .trend-chart { max-height:155px; }
+.live-primary-grid,.live-profile-overview { display:grid; gap:12px; }
+.live-primary-grid { grid-template-columns:minmax(0,1fr) minmax(0,1.34fr) minmax(0,1fr); }
+.live-profile-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; }
+.live-profile-overview { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.live-primary-grid .p-panel-head,.live-profile-overview .p-panel-head { gap:4px; margin-bottom:0; }
+.live-primary-grid .module-updated,.live-profile-overview .module-updated { margin-block:4px; }
+.live-primary-grid .search-heat-panel .panel-body { display:flex; flex-direction:column; }
+.live-primary-grid .interest-kpis { flex:1; grid-template-columns:1fr; gap:6px; }
+.live-primary-grid .interest-kpis>div { grid-template-columns:minmax(0,1fr) auto; padding:4px 8px 0; align-items:baseline; }
+.live-primary-grid .interest-kpis .trend-chart { grid-column:1/-1; max-height:48px; }
+.live-primary-grid .live-trend .panel-body { display:flex; flex-direction:column; }
+.live-primary-grid .live-trend .chart-context { margin:4px 0 0; }
+.live-primary-grid .live-trend .trend-chart { margin:auto 0; max-height:clamp(146px,23vh,214px); }
+.live-primary-grid #scenic-map { flex:1; min-height:clamp(164px,23vh,236px); }
+.live-primary-grid .capacity-map-context,.live-primary-grid .capacity-legend { padding-block:4px; }
+.live-primary-grid .capacity-county-label { opacity:.58; font-size:9px; }
+.live-profile-overview .chart-context { margin-bottom:5px; }
+.live-profile-overview .donut-legend { font-size:13px; }
+.live-location .share-chart { padding:20px 0 6px; }
+.live-location .share-track { height:32px; }
+.live-location .share-values b { font-size:15px; }
+.live-origin .bars { gap:3px; }
+.live-origin .bar-row { grid-template-columns:minmax(0,1fr) minmax(20px,.68fr) 49px; gap:6px; padding:0; line-height:1.25; }
+.live-origin .rank-index { display:none; }
+.live-origin .bar-row i { grid-area:1/2; }
+.live-origin .bar-row b { text-align:right; }
+.live-origin .bar-row .rank-label { font-size:12px; }
+@media (min-width:1041px) and (max-height:800px) {
+  #page-content[data-page=live] .headline-card { min-height:72px; padding-block:5px; }
+  .live-primary-grid .live-trend .trend-chart { max-height:148px; }
+  .live-primary-grid .capacity-legend { column-gap:6px; font-size:10px; }
+  .live-profile-overview .pie-layout { min-height:96px; }
+  .live-origin .bars { gap:1px; }
+  .live-origin .bar-row b { font-size:13px; }
+}
 #page-content[data-page=live] .headline-metrics { grid-template-columns:repeat(3,minmax(0,1fr)); }
 .scenic-live-context { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; color:#b6e4f3; font-size:13px; }
 .module-updated { display:block; color:#9bc5dd; font-size:11px; line-height:1.35; }
@@ -126,9 +157,6 @@ html { scroll-padding-top:calc(var(--dashboard-top-height, 0px) + 8px); }
 .consumption-table th[scope=row] { color:#b7e1f1; font-weight:400; text-align:left; }
 .consumption-table :is(th,td):not(:first-child) { white-space:nowrap; text-align:right; }
 @media(max-width:850px) {
-  .live-capacity-layout { grid-template-columns:minmax(0,1fr); }
-  .live-capacity-charts { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .live-capacity-charts .live-trend { grid-column:1/-1; }
   .consumption-grid {
     grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:minmax(0,.85fr) repeat(2,minmax(0,1fr));
     grid-template-areas:"cities cities" "industry sex" "hourly capacity";
@@ -167,7 +195,6 @@ html { scroll-padding-top:calc(var(--dashboard-top-height, 0px) + 8px); }
   .consumption-summary .metric-note { display:none; }
   .consumption-summary .headline-card { min-height:48px; }
   .consumption-summary .overview-scope { display:none; }
-  .live-capacity-charts { grid-template-columns:minmax(0,1fr); }
 }
 .stats-drill .scenic-drill-links { display:flex; flex-wrap:wrap; gap:8px; }
 .stats-drill .scenic-choice { width:auto; margin:0; gap:12px; }
@@ -180,10 +207,9 @@ html { scroll-padding-top:calc(var(--dashboard-top-height, 0px) + 8px); }
 .interest-kpis b { color:var(--index-color); font:25px Bahnschrift,Consolas,sans-serif; padding-top:2px; }
 .interest-kpis b small { padding-left:5px; color:#9ec5d9; font:10px "Microsoft YaHei",sans-serif; }
 .interest-kpis .trend-chart { max-height:62px; }
-.hero-age .pie-layout { min-height:116px; gap:20px; }
-.hero-age .donut { width:98px; height:98px; }
+.hero-age .pie-layout { justify-content:space-around; min-height:112px; gap:12px; }
+.hero-age .donut { width:clamp(64px,5.7vw,108px); height:clamp(64px,5.7vw,108px); flex:none; }
 .hero-age .donut-legend { gap:5px; }
-.hero-age .panel-note { margin:4px 0 0; }
 .hero-age .segments { gap:0; }
 .hero-age .segments button { padding:3px 9px; }
 .chart-context { margin:0 0 5px; color:#94c7df; font-size:11px; }
@@ -423,10 +449,6 @@ dialog.scenic-detail[data-active-tab=monitor] { height:min(690px,calc(100dvh - 3
 .capacity-detail b { margin-left:4px; color:var(--capacity-tone); font-weight:600; }
 .capacity-pin:is(:hover,:focus-visible) .capacity-callout { background:#0b3450; border-color:#7fe7f6; }
 .capacity-pin:is(:hover,:focus-visible) .capacity-detail { display:grid; gap:3px; }
-@media (min-width:1520px) {
-  .hero-age .pie-layout { min-height:138px; }
-  .hero-age .donut { width:112px; height:112px; }
-}
 @media (max-width:1160px) {
   .report-grid-stats { grid-template-columns:repeat(3,minmax(0,1fr)); }
   .report-card .donut-layout { gap:8px; }
@@ -434,6 +456,14 @@ dialog.scenic-detail[data-active-tab=monitor] { height:min(690px,calc(100dvh - 3
 }
 @media (max-width:1040px) {
   .report-grid,.report-grid-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .live-primary-grid {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-areas:"map map" "traffic interest";
+  }
+  .live-primary-grid .map-panel { grid-area:map; }
+  .live-primary-grid .live-trend { grid-area:traffic; }
+  .live-primary-grid .search-heat-panel { grid-area:interest; }
+  .live-primary-grid .interest-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 @media (max-width:850px) {
   .public-layout {
@@ -444,6 +474,9 @@ dialog.scenic-detail[data-active-tab=monitor] { height:min(690px,calc(100dvh - 3
 }
 @media (max-width:720px) {
   .report-grid,.report-grid-stats { grid-template-columns:minmax(0,1fr); }
+  .live-primary-grid { grid-template-columns:minmax(0,1fr); grid-template-areas:"map" "traffic" "interest"; }
+  .live-profile-overview { grid-template-columns:minmax(0,1fr); }
+  .live-primary-grid .map-panel { order:0; }
   .history-panels { display:flex; flex-direction:column; }
   .section-links button { padding-inline:8px; }
   .catalogue-table { min-width:480px; }

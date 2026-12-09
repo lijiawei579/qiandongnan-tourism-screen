@@ -10,7 +10,7 @@
   const weatherImpact = $('#weather-impact');
   const state = {
     page:'live',county:'all',operation:'tickets',period:'month',end:qdn.batchDate,trend:'total',
-    historyFlow:'total',historyMetric:'peak',searchMode:'search',fenceMode:'total',holiday:'国庆',alerts:'active',
+    historyFlow:'total',historyMetric:'peak',profileSource:'search',searchMode:'search',fenceMode:'total',holiday:'国庆',alerts:'active',
     consumptionMode:'day',consumptionDay:consumption.latestDay,consumptionPeriod:consumption.latestDay,consumptionHoliday:'national',
     consumptionMetric:'amount'
   };
@@ -87,12 +87,14 @@
   const sectionLinks = entries => `<nav class="section-links" aria-label="页内导航">${entries.map(([id,title])=>
     `<button data-section="${id}">${title} <span aria-hidden="true">↓</span></button>`).join('')}</nav>`;
   const searchModeLabel = () => state.searchMode==='navi'?'导航':'搜索';
-  function searchAge(spot) {
-    const rows=insightsData.profile('search',spot,state.searchMode,'age_dist');
-    const body=spot?
-      `<p class="chart-context">${spot.name} · ${searchModeLabel()}人群 · ${seriesWindow}</p>
-      ${chart.pie(rows)}<p class="panel-note">按接口示例的 19 岁及以上分组展示</p>`:chart.empty('当前区县暂无示例搜导点位');
-    return panel('搜导年龄分布',body,{action:tabs('search-mode',searchModes,state.searchMode,'搜导年龄样本人群'),cls:'hero-age',stamp:liveUpdated});
+  const overviewFields = {search:['age_dist','local_other_dist'],fence:['pmnt_city_dist']};
+  function liveProfile(area,type,key,title,style,cls,action='') {
+    const search=type==='search';
+    const mode=search?state.searchMode:state.fenceMode;
+    const label=search?`${searchModeLabel()}人群`:`${flowLabels[mode]}样本`;
+    const rows=insightsData.profile(type,area,mode,key);
+    return panel(title,`<p class="chart-context">${area.name} · ${label}</p>${displayChart(rows,style,1)}`,
+      {cls,action,stamp:liveUpdated});
   }
   function realTimeReport(area,type,inDetail=false) {
     const search=type==='search';
@@ -101,10 +103,15 @@
     const modeLabel=search?searchModes.find(([key])=>key===mode)[1]:flowLabels[mode];
     const context=`${area.name} · ${modeLabel}${search?'人群':'样本'} · ${seriesWindow} · 演示`;
     const channel=search?'search':'fence';
-    const id=`${inDetail?'detail':'live'}-${channel}`;
-    const heading=sectionHeading(id,search?'实时搜导洞察':'围栏到访画像',context+' · 更新时间 '+liveUpdated,
-      tabs(`${inDetail?'detail-':''}${channel}-mode`,search?searchModes:Object.entries(flowLabels),mode,search?'搜导样本人群':'围栏画像客流类型'));
+    const id=inDetail?`detail-${channel}`:'live-profiles';
+    const modeTabs=tabs(`${inDetail?'detail-':''}${channel}-mode`,search?searchModes:Object.entries(flowLabels),mode,
+      search?'搜导样本人群':'围栏画像客流类型');
+    const sourceTabs=inDetail?'':tabs('profile-source',[['search','实时搜导洞察'],['fence','围栏到访画像']],type,'画像统计口径');
+    const heading=sectionHeading(id,inDetail?(search?'实时搜导洞察':'围栏到访画像'):'实时人群画像',
+      context+' · 更新时间 '+liveUpdated,
+      inDetail?modeTabs:`<div class="live-profile-controls">${sourceTabs}${modeTabs}</div>`);
     const cards=fields.map(([key,name,style],index)=>{
+      if (!inDetail&&overviewFields[type].includes(key)) return '';
       const rows=insightsData.profile(type,area,mode,key);
       return panel(name,displayChart(rows,style,index)+`<p class="panel-note chart-field">${key}</p>`,
         {tag:modeLabel,cls:`report-card chart-${style}`,stamp:liveUpdated});
@@ -131,13 +138,19 @@
     ]);
     const trend=panel('全州分时客流',tabs('trend',Object.entries(flowLabels),state.trend,'客流类型')+
       `<p class="chart-context">${area.name} · ${flowLabels[state.trend]}</p>`+
-      chart.trend(series,qdn.flowUnit,{height:183,tone:state.trend==='total'?tone.teal:tone.blue,timeLabel:' 起'}),
+      chart.trend(series,qdn.flowUnit,{width:580,height:185,labels:7,tone:state.trend==='total'?tone.teal:tone.blue,timeLabel:' 起'}),
       {tag:'15 分钟 · 演示',cls:'live-trend',stamp:liveUpdated});
+    const [ageField,locationField]=overviewFields.search;
+    const [cityField]=overviewFields.fence;
+    const age=liveProfile(area,'search',ageField,'搜导年龄分布','pie','hero-age',
+      tabs('search-mode',searchModes,state.searchMode,'搜导样本人群'));
+    const location=liveProfile(area,'search',locationField,'本外市搜导占比','stack','live-location');
+    const cities=liveProfile(area,'fence',cityField,'到访人群常驻城市','bars','live-origin');
     return `<div class="scenic-live-context"><span>${area.name} · 全州总览</span>${updated(liveUpdated)}</div>`+kpis+
-      `<div class="live-capacity-layout">${capacityMapPanel(records)}
-      <div class="live-capacity-charts">${trend}${searchHeat(area)}${searchAge(area)}</div></div>
-      ${sectionLinks([['live-search','实时搜导洞察'],['live-fence','围栏到访画像']])}
-      ${realTimeReport(area,'search')}${realTimeReport(area,'fence')}`;
+      `<div class="live-primary-grid">${trend}${capacityMapPanel(records)}${searchHeat(area)}</div>
+      <div class="live-profile-overview">${age}${location}${cities}</div>
+      ${sectionLinks([['live-profiles','实时人群画像']])}
+      ${realTimeReport(area,state.profileSource)}`;
   }
   function scenicDrillLinks(records) {
     return records.map(spot=>`<button type="button" class="scenic-choice" data-spot="${spot.id}" aria-label="查看${spot.name}详情"><span>${spot.name}</span><span aria-hidden="true">↗</span></button>`).join('');
@@ -487,8 +500,8 @@
     function fit() {
       const bounds=boundaries.getBounds();
       for (const spot of records) bounds.extend([spot.coord[1],spot.coord[0]]);
-      const side=Math.min(58,capacityMap.getSize().x*.12);
-      capacityMap.fitBounds(bounds,{paddingTopLeft:[side,26],paddingBottomRight:[side,46],animate:false,maxZoom:9.4});
+      const side=Math.min(72,capacityMap.getSize().x*.18);
+      capacityMap.fitBounds(bounds,{paddingTopLeft:[side,18],paddingBottomRight:[side,30],animate:false,maxZoom:9.4});
     }
     fit();
     capacityMap.on('resize',fit);
@@ -969,7 +982,7 @@
       return showInfo(...notes[d.info]);
     }
     for(const [key,attribute] of Object.entries({period:'period',operation:'operation',trend:'trend',consumptionMode:'consumption-mode',consumptionMetric:'consumption-metric',
-      alerts:'alerts',searchMode:'search-mode',fenceMode:'fence-mode',historyFlow:'history-flow',historyMetric:'history-metric'})) {
+      alerts:'alerts',profileSource:'profile-source',searchMode:'search-mode',fenceMode:'fence-mode',historyFlow:'history-flow',historyMetric:'history-metric'})) {
       if(d[key]) {
         const repeated=Array.from(document.querySelectorAll(`[data-${attribute}="${d[key]}"]`));
         const groupIndex=repeated.indexOf(el);
