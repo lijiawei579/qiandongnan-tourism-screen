@@ -88,12 +88,12 @@
     `<button data-section="${id}">${title} <span aria-hidden="true">↓</span></button>`).join('')}</nav>`;
   const searchModeLabel = () => state.searchMode==='navi'?'导航':'搜索';
   const overviewFields = {search:['age_dist','local_other_dist'],fence:['pmnt_city_dist']};
-  function liveProfile(area,type,key,title,style,cls,action='') {
+  function liveProfile(area,type,key,title,style,cls,action='',extra='') {
     const search=type==='search';
     const mode=search?state.searchMode:state.fenceMode;
     const label=search?`${searchModeLabel()}人群`:`${flowLabels[mode]}样本`;
     const rows=insightsData.profile(type,area,mode,key);
-    return panel(title,`<p class="chart-context">${area.name} · ${label}</p>${displayChart(rows,style,1)}`,
+    return panel(title,`<p class="chart-context">${area.name} · ${label}</p>${displayChart(rows,style,1)}${extra}`,
       {cls,action,stamp:liveUpdated});
   }
   function realTimeReport(area,type,inDetail=false) {
@@ -119,12 +119,13 @@
     return `<section class="report-section" aria-labelledby="${id}">${heading}
       <div class="report-grid">${cards.join('')}</div></section>`;
   }
-  function searchHeat(spot) {
+  function searchHeat(spot,onOverview=false) {
     if (!spot) return panel('实时搜导热度',chart.empty('当前区县暂无示例搜导点位'),{cls:'search-heat-panel'});
     const indexes=[['attention','关注热度',tone.teal],['navi','导航热度',tone.blue]];
     return panel('实时搜导热度',`<p class="chart-context">${spot.name} · 高德演示</p><div class="interest-kpis">${indexes.map(([key,label,color])=>
       `<div style="--index-color:${color}"><span>${label}</span><b>${format(spot[key])}<small>指数</small></b>
-        ${chart.trend(qdn.interestSeries(spot,key),'指数',{width:186,height:79,labels:2,tone:color})}</div>`).join('')}</div>`,
+        ${chart.trend(qdn.interestSeries(spot,key),'指数',
+          {width:onOverview?380:186,height:79,labels:onOverview?4:2,tickSteps:onOverview?2:4,tone:color,stretch:onOverview})}</div>`).join('')}</div>`,
       {action:source('指数口径','search'),cls:'search-heat-panel',stamp:liveUpdated});
   }
   function liveView(records) {
@@ -142,15 +143,18 @@
       {tag:'15 分钟 · 演示',cls:'live-trend',stamp:liveUpdated});
     const [ageField,locationField]=overviewFields.search;
     const [cityField]=overviewFields.fence;
+    const locationRows=insightsData.profile('search',area,state.searchMode,locationField);
+    const location=`<div class="live-location" aria-label="本外市搜导占比">
+      <span>本外市搜导占比</span>${chart.stack(locationRows)}</div>`;
     const age=liveProfile(area,'search',ageField,'搜导年龄分布','pie','hero-age',
-      tabs('search-mode',searchModes,state.searchMode,'搜导样本人群'));
-    const location=liveProfile(area,'search',locationField,'本外市搜导占比','stack','live-location');
+      tabs('search-mode',searchModes,state.searchMode,'搜导样本人群'),location);
     const cities=liveProfile(area,'fence',cityField,'到访人群常驻城市','bars','live-origin');
     return `<div class="scenic-live-context"><span>${area.name} · 全州总览</span>${updated(liveUpdated)}</div>`+kpis+
-      `<div class="live-primary-grid">${trend}${capacityMapPanel(records)}${searchHeat(area)}</div>
-      <div class="live-profile-overview">${age}${location}${cities}</div>
-      ${sectionLinks([['live-profiles','实时人群画像']])}
-      ${realTimeReport(area,state.profileSource)}`;
+      `<div class="live-primary-grid">${trend}${capacityMapPanel(records)}${searchHeat(area,true)}${age}${cities}</div>
+      <details class="live-profile-details" ${state.liveProfilesOpen?'open':''}>
+        <summary>实时人群画像明细</summary>
+        ${realTimeReport(area,state.profileSource)}
+      </details>`;
   }
   function scenicDrillLinks(records) {
     return records.map(spot=>`<button type="button" class="scenic-choice" data-spot="${spot.id}" aria-label="查看${spot.name}详情"><span>${spot.name}</span><span aria-hidden="true">↗</span></button>`).join('');
@@ -760,6 +764,8 @@
     const records = state.page==='public'?scopeRecords():qdn.scoped('all');
     const views={live:liveView,stats:statsView,consumption:consumptionView,public:publicView};
     content.innerHTML = views[state.page](records);
+    const profiles=content.querySelector('.live-profile-details');
+    profiles?.addEventListener('toggle',()=>{ state.liveProfilesOpen=profiles.open; });
     $('#source-caption').innerHTML = state.page==='live'
       ? '高德州级客流与画像 · 百度 LBS 景区承载率 · 演示　'+source('指标口径','amap')
       : state.page==='stats'?'高德历史客流与先机 T+2 · 演示　'+source('指标口径','batch')

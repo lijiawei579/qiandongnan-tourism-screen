@@ -9,7 +9,7 @@ const chart = (() => {
   const empty = message => '<div class="empty-data">'+ (message || '当前范围暂无演示数据') +'</div>';
   let nextId = 0;
 
-  function trend(points, unit, {width=380, height=180, tone=colors[0], labels=5, timeLabel=''} = {}) {
+  function trend(points, unit, {width=380, height=180, tone=colors[0], labels=5, tickSteps=4, timeLabel='', stretch=false} = {}) {
     const usable = points.filter(point=>point.value!=null);
     if (!usable.length) return empty();
     const startX = 42;
@@ -36,7 +36,7 @@ const chart = (() => {
     const gid = 'fill-' + nextId++;
     const marked = new Set(Array.from({length:Math.min(points.length,labels)}, (_, index) =>
       Math.round(index*(points.length-1)/Math.max(1, Math.min(points.length,labels)-1))));
-    const ticks = [1,.75,.5,.25,0].map(fraction => {
+    const ticks = Array.from({length:tickSteps+1},(_,index)=>1-index/tickSteps).map(fraction => {
       const py = y(roof*fraction);
       return `<line x1="${startX}" x2="${endX}" y1="${py}" y2="${py}"/><text x="${startX-5}" y="${py+3.5}" text-anchor="end">${shortNumber(roof*fraction)}</text>`;
     }).join('');
@@ -45,7 +45,7 @@ const chart = (() => {
       const anchor = i === 0 ? 'start' : i === marked.size - 1 ? 'end' : 'middle';
       return `<text x="${x(index)}" y="${lastY+18}" text-anchor="${anchor}">${label.length===10?label.slice(5):label}</text>`;
     }).join('');
-    return `<svg class="trend-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="${unit}趋势，最近观测值 ${format((usable.findLast(point=>!point.forecast)??usable.at(-1)).value)}${unit}">
+    return `<svg class="trend-chart" viewBox="0 0 ${width} ${height}" ${stretch?'preserveAspectRatio="none"':''} role="img" aria-label="${unit}趋势，最近观测值 ${format((usable.findLast(point=>!point.forecast)??usable.at(-1)).value)}${unit}">
       <defs><linearGradient id="${gid}" x2="0" y2="1"><stop stop-color="${tone}" stop-opacity=".28"/><stop offset="1" stop-color="${tone}" stop-opacity=".015"/></linearGradient></defs>
       <g class="chart-grid">${ticks}</g><g class="chart-ticks">${dates}</g>
       ${segments.map(segment=>{
