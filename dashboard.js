@@ -10,7 +10,7 @@
   const weatherImpact = $('#weather-impact');
   const state = {
     page:'home',county:'all',operation:'tickets',period:'year',end:qdn.batchDate,trend:'total',
-    historyFlow:'total',historyMetric:'peak',nowFlow:'total',homeSource:'province',homeStructure:'edu',holiday:'国庆',alerts:'active',
+    historyFlow:'total',historyMetric:'peak',nowFlow:'total',homeFlow:'total',homeSource:'province',homeStructure:'edu',holiday:'国庆',alerts:'active',
     consumptionMode:'day',consumptionDay:consumption.latestDay,consumptionPeriod:consumption.latestDay,consumptionHoliday:'national',
     consumptionMetric:'amount',liveSpot:'xijiang',batchGroup:'basis'
   };
@@ -140,26 +140,36 @@
   };
 
   function homeFlowPanel(spots, recTotal, recVisitor) {
+    const flow=state.homeFlow==='visitor'?'visitor':'total';
+    const flowLabel=flowLabels[flow];
+    const rec=flow==='visitor'?recVisitor:recTotal;
     const unit=qdn.flowUnit;
-    const lastTotal=recTotal.days.at(-1), lastVisitor=recVisitor.days.at(-1);
-    const share=lastTotal.value&&lastVisitor.value?lastVisitor.value/lastTotal.value*100:null;
-    const mean7=meanOf(recTotal.days.slice(-7).map(day=>day.value));
-    const prev7=meanOf(recTotal.days.slice(0,7).map(day=>day.value));
+    const last=rec.days.at(-1);
+    const last7=rec.days.slice(-7);
+    const mean7=meanOf(last7.map(day=>day.value));
+    const prev7=meanOf(rec.days.slice(0,7).map(day=>day.value));
     const mean7Delta=mean7!=null&&prev7>0?(mean7-prev7)/prev7*100:null;
-    const peak=recTotal.observed.reduce((best,day)=>!best||day.value>best.value?day:best,null);
-    const liveFlow=spots.reduce((total,spot)=>total+spot.base,0);
+    const peak=rec.observed.reduce((best,day)=>!best||day.value>best.value?day:best,null);
+    const total7=last7.reduce((sum,day)=>sum+(day.value??0),0);
+    const previous7=last7.reduce((sum,day)=>sum+(day.previous??0),0);
+    const total7Yoy=previous7>0?(total7-previous7)/previous7*100:null;
+    const scenic7=last7.reduce((sum,day)=>sum+spots.reduce((total,spot)=>total+(qdn.dailyIndex(spot,day.date,flow)??0),0),0);
+    const scenicPrev7=last7.reduce((sum,day)=>sum+spots.reduce((total,spot)=>total+(qdn.dailyIndex(spot,qdn.lastYear(day.date),flow)??0),0),0);
+    const scenicYoy=scenicPrev7>0?(scenic7-scenicPrev7)/scenicPrev7*100:null;
+    const trendClass=value=>value==null?'':value>=0?' is-up':' is-down';
+    const sub=(label,value,subNote,title='')=>`<div${title?` title="${title}"`:''}><span>${label}</span><b>${format(Math.round(value??0))}<small>人</small></b><em class="${trendClass(subNote.delta)}">${subNote.text}</em></div>`;
     return `<section class="p-panel home-panel home-flow-panel" aria-labelledby="home-flow-title">
-      <header class="p-panel-head"><h3 id="home-flow-title">客流情况参数</h3><span class="home-pills"><em>全域 · 天级</em><em class="live">景区 · 15 分钟</em></span></header>
+      <header class="p-panel-head"><h3 id="home-flow-title">客流情况</h3>${tabs('home-flow',Object.entries(flowLabels),flow,'客流类型')}</header>
       <div class="panel-body">
         <div class="home-hero">
-          <div><span>最新日总客流 · ${lastTotal.date}</span><b>${format(lastTotal.value??0)}<small>${unit}</small></b></div>
-          <em class="home-yoy ${(lastTotal.yoy??0)>=0?'up':'down'}">日同比 ${signedPct(lastTotal.yoy)}</em>
+          <div><span>最新日${flowLabel} · ${last.date}</span><b>${format(last.value??0)}<small>${unit}</small></b></div>
+          <em class="home-yoy ${(last.yoy??0)>=0?'up':'down'}">日同比 ${signedPct(last.yoy)}</em>
         </div>
         <div class="home-submetrics">
-          <div><span>最新日访客流</span><b>${format(lastVisitor.value??0)}<small>人</small></b><em>占 ${share==null?'—':chart.percent(share)} · ${lastVisitor.date}</em></div>
-          <div><span>近 7 日日均</span><b>${format(Math.round(mean7??0))}<small>人</small></b><em>较前 7 日 ${signedPct(mean7Delta)}</em></div>
+          ${sub('全域 7 日累计',total7,{text:'同比 '+signedPct(total7Yoy),delta:total7Yoy},`${last7[0].date} 至 ${last7.at(-1).date} · 全域天级`)}
+          ${sub('近 7 日日均',mean7,{text:'较前 7 日 '+signedPct(mean7Delta),delta:mean7Delta})}
           <div><span>近 14 日峰值</span><b>${format(peak?.value??0)}<small>人</small></b><em>${peak?.date??'—'} · 日客流指数</em></div>
-          <div><span>景区实时客流</span><b>${format(liveFlow)}<small>人</small></b><em>${seriesWindow} · ${spots.length} 个景区</em></div>
+          ${sub('景区 7 日累计',scenic7,{text:'同比 '+signedPct(scenicYoy),delta:scenicYoy},`${spots.length} 个景区 · ${last7[0].date} 至 ${last7.at(-1).date} · 按日客流指数累计`)}
         </div>
       </div>
     </section>`;
@@ -1287,6 +1297,7 @@
       <dt>热力图</dt><dd>参照 <code>/rest/rt/fence/heat</code>：15 分钟窗口、100m×100m 网格，取 <code>area_data</code> 网格中心与强度着色，热力度由低到高为蓝→绿→黄→红。接口网格覆盖限 0.01–80 km² 的小范围围栏；首页州级热力为演示示意，景区实时热力见景区详情「景区监测」。</dd>
       <dt>两套时钟</dt><dd>全域客流只有天级（最新 ${latestDay}），景区 15 分钟实时快照 ${liveUpdated}；左上客流情况同时标注两者，不混算。</dd>
       <dt>中栏指标带</dt><dd>A级景区数 65 家（5A 1、4A 23、3A 41，来源：黔东南州人民政府《黔东南州A级景区名录》2025-08）；监测景区数按已接入点位统计；景区实时客流与最高景区承载率取自 15 分钟实时快照，承载率下方滚动展示各景区承载率。</dd>
+      <dt>客流情况</dt><dd>左上「客流情况」可在<strong>总客流 / 访客流</strong>间切换；景区客流改为<strong>近 7 日累计</strong>（5 个景区按日客流指数累计）并标注同比，同比为这 7 日与上年同期同日对比。</dd>
       <dt>指标</dt><dd>总客流含本地常住居民；访客流为非本地常住居民及短期到访者，两者独立返回，不支持相减推算。</dd></dl>`],
     now:['统计分析口径',
       `<dl><dt>范围与粒度</dt><dd>统计分析只承接黔东南州（市州级）天级数据：最新完整日 ${latestDay}，历史日客流指数可回溯 365 天。景区 15 分钟实时客流见景区弹窗「景区实况」，景区画像见「景区统计」（天级）。</dd>
@@ -1416,7 +1427,7 @@
       return showInfo(...notes[d.info]);
     }
     for(const [key,attribute] of Object.entries({period:'period',operation:'operation',trend:'trend',consumptionMode:'consumption-mode',consumptionMetric:'consumption-metric',
-      alerts:'alerts',historyFlow:'history-flow',historyMetric:'history-metric',nowFlow:'now-flow',homeSource:'home-source',homeStructure:'home-structure',batchGroup:'batch-group'})) {
+      alerts:'alerts',historyFlow:'history-flow',historyMetric:'history-metric',nowFlow:'now-flow',homeFlow:'home-flow',homeSource:'home-source',homeStructure:'home-structure',batchGroup:'batch-group'})) {
       if(d[key]) {
         const repeated=Array.from(document.querySelectorAll(`[data-${attribute}="${d[key]}"]`));
         const groupIndex=repeated.indexOf(el);

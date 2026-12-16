@@ -739,6 +739,8 @@ dialog.scenic-detail[data-active-tab=monitor][open] { height:min(790px,calc(100d
 .home-submetrics b { font:16px Bahnschrift,Consolas,sans-serif; color:#d5f6ff; white-space:nowrap; }
 .home-submetrics b small { font:12px "Microsoft YaHei",sans-serif; color:#7ea6bf; margin-left:2px; }
 .home-submetrics em { font-style:normal; font-size:12px; line-height:1.25; color:#7ea6bf; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.home-submetrics em.is-up { color:#f0c56d; }
+.home-submetrics em.is-down { color:#69d9ec; }
 
 /* 左栏 · 游客画像参数（年龄段分段条 + 性别条） */
 .home-block-title { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin:2px 0 4px; font-size:12px; color:#9fd8ea; }
