@@ -10,7 +10,7 @@
   const weatherImpact = $('#weather-impact');
   const state = {
     page:'home',county:'all',operation:'tickets',period:'year',end:qdn.batchDate,trend:'total',
-    historyFlow:'total',historyMetric:'peak',nowFlow:'total',homeFlow:'total',homeSource:'province',homeStructure:'edu',holiday:'国庆',alerts:'active',
+    historyFlow:'total',historyMetric:'peak',nowFlow:'total',homeFlow:'total',homeSourceIn:'city',homeSourceOut:'province',homeStructure:'edu',holiday:'国庆',alerts:'active',
     consumptionMode:'day',consumptionDay:consumption.latestDay,consumptionPeriod:consumption.latestDay,consumptionHoliday:'national',
     consumptionMetric:'amount',liveSpot:'xijiang',batchGroup:'basis'
   };
@@ -184,41 +184,34 @@
   }
 
   function homeSourcePanel() {
-    const guizhouCities=new Set(['贵阳市','六盘水市','遵义市','安顺市','毕节市','铜仁市','凯里市','都匀市','兴义市']);
-    const provinces=homeProfile('pmnt_province_list');
+    const guizhouCities=new Set(['贵阳市','遵义市','毕节市','黔东南','黔南','铜仁市','安顺市','六盘水市','黔西南']);
+    const isOther=row=>row.label.includes('其他');
+    const shortName=label=>label.startsWith('其他')?label:label
+      .replace(/壮族自治区$/,'').replace(/回族自治区$/,'').replace(/维吾尔自治区$/,'').replace(/自治区$/,'')
+      .replace(/[省市县]$/,'');
+    const sorted=rows=>[...rows].sort((a,b)=>b.value-a.value);
+    const withOtherLast=rows=>[...rows.filter(row=>!isOther(row)),...rows.filter(isOther)];
     const cities=homeProfile('pmnt_city_list');
-    const insideRaw=cities.filter(row=>guizhouCities.has(row.label)).sort((a,b)=>b.value-a.value);
-    const provinceInside=provinces.find(row=>row.label.includes('贵州'))?.value??0;
-    const insideShare=insideRaw.length?insideRaw.reduce((sum,row)=>sum+row.value,0):provinceInside;
+    const provinces=homeProfile('pmnt_province_list');
+    const counties=homeProfile('yt_pmnt_adcode_list');
+    const insideCities=sorted(cities.filter(row=>guizhouCities.has(row.label)));
+    const insideCounties=withOtherLast(sorted(counties));
+    const insideShare=insideCities.reduce((sum,row)=>sum+row.value,0);
     const outsideShare=Math.max(0,100-insideShare);
-    const insideRows=[...insideRaw];
-    if(!insideRows.length) insideRows.push({label:'贵州省内',value:+insideShare.toFixed(1)});
-    const outsideAll=provinces.filter(row=>!row.label.includes('贵州')&&!row.label.includes('其他')).sort((a,b)=>b.value-a.value);
-    const outsideTop=outsideAll.slice(0,4).map(row=>({...row}));
-    const outsideRest=Math.max(0,outsideShare-outsideTop.reduce((sum,row)=>sum+row.value,0));
-    const outsideRows=[...outsideTop];
-    if(outsideRest>=.1) outsideRows.push({label:'其他省外',value:+outsideRest.toFixed(1)});
-    if(!outsideRows.length) outsideRows.push({label:'贵州省外',value:+outsideShare.toFixed(1)});
+    const outsideProvinces=sorted(provinces.filter(row=>!row.label.includes('贵州')&&!isOther(row)));
+    const outsideCities=sorted(cities.filter(row=>!guizhouCities.has(row.label)&&!isOther(row)));
     const fmt=value=>(Math.round(value*10)/10).toFixed(1).replace(/\.0$/,'')+'%';
+    const displayRows=rows=>rows.map(row=>({...row,label:shortName(row.label)}));
+    const col=(title,share,stateKey,field,entries,rows,tone,limit)=>`<div class="home-source-col">
+      <div class="home-source-col-head"><h4>${title}<small>${fmt(share)}</small></h4>${tabs(field,entries,state[stateKey],title+'来源维度')}</div>
+      ${chart.bars(displayRows(rows),{limit,tone})}
+    </div>`;
     return panel('客流来源',
-      `<div class="home-source-split">
-        <div class="home-source-split-bar" role="img" aria-label="省内 ${fmt(insideShare)}，省外 ${fmt(outsideShare)}">
-          <i style="--w:${insideShare}%;--tone:${tone.teal}"></i><i style="--w:${outsideShare}%;--tone:${tone.blue}"></i>
-        </div>
-        <div class="home-source-split-legend">
-          <span><em style="--tone:${tone.teal}"></em>省内<b>${fmt(insideShare)}</b></span>
-          <span><em style="--tone:${tone.blue}"></em>省外<b>${fmt(outsideShare)}</b></span>
-        </div>
+      `<div class="home-source-grid">
+        ${col('省内城市',insideShare,'homeSourceIn','home-source-in',[['city','城市'],['county','区县']],state.homeSourceIn==='county'?insideCounties:insideCities,tone.teal,9)}
+        ${col('省外',outsideShare,'homeSourceOut','home-source-out',[['province','省份'],['city','城市']],state.homeSourceOut==='city'?outsideCities:outsideProvinces,tone.blue,10)}
       </div>
-      <div class="home-source-group">
-        <div class="home-source-group-head"><span>省内 · 城市分布</span><b>${fmt(insideShare)}</b></div>
-        ${chart.bars(insideRows,{limit:6,tone:tone.teal})}
-      </div>
-      <div class="home-source-group">
-        <div class="home-source-group-head"><span>省外 · 省份分布</span><b>${fmt(outsideShare)}</b></div>
-        ${chart.bars(outsideRows,{limit:6,tone:tone.blue})}
-      </div>
-      <p class="panel-note">省内城市 / 省外省份 · 先机 T+2 · 天级 · 近 7 日样本占比</p>`,
+      <p class="panel-note">省内城市 / 区县排名、省外省份 / 城市排名 · 先机 T+2 · 天级 · 近 7 日样本占比</p>`,
       {cls:'home-panel home-source-panel',tag:'先机 T+2 · 天级'});
   }
 
@@ -1351,7 +1344,7 @@
       <dt>两套时钟</dt><dd>全域客流只有天级（最新 ${latestDay}），景区 15 分钟实时快照 ${liveUpdated}；左上客流情况同时标注两者，不混算。</dd>
       <dt>中栏指标带</dt><dd>A级景区数 65 家（5A 1、4A 23、3A 41，来源：黔东南州人民政府《黔东南州A级景区名录》2025-08）；监测景区数按已接入点位统计；景区实时客流与最高景区承载率取自 15 分钟实时快照，承载率下方滚动展示各景区承载率。</dd>
       <dt>客流情况</dt><dd>左上「客流情况」合并了近 14 日客流趋势，可在<strong>总客流 / 访客流</strong>间切换（指标与趋势联动）；景区客流为<strong>近 7 日累计</strong>（5 个景区按日客流指数累计）并标注同比。</dd>
-      <dt>客流来源</dt><dd>按<strong>省内 / 省外</strong>区分：比例条给出省内、省外占比；省内按城市分布（贵阳市、凯里市等省内市州），省外按省份分布（湖南、广东、四川、重庆等，其余合并为其他省外）。</dd>
+      <dt>客流来源</dt><dd>分<strong>省内城市 / 省外</strong>两列排名：省内城市可在「城市 / 区县」间切换（贵阳、遵义、毕节、黔东南等；区县为凯里、雷山等州内区县）；省外可在「省份 / 城市」间切换（浙江、四川、广东、云南、重庆等；省外城市为重庆、长沙、成都、广州等），标题旁标注省内 / 省外占比。</dd>
       <dt>指标</dt><dd>总客流含本地常住居民；访客流为非本地常住居民及短期到访者，两者独立返回，不支持相减推算。</dd></dl>`],
     now:['统计分析口径',
       `<dl><dt>范围与粒度</dt><dd>统计分析只承接黔东南州（市州级）天级数据：最新完整日 ${latestDay}，历史日客流指数可回溯 365 天。景区 15 分钟实时客流见景区弹窗「景区实况」，景区画像见「景区统计」（天级）。</dd>
@@ -1480,7 +1473,7 @@
       return showInfo(...notes[d.info]);
     }
     for(const [key,attribute] of Object.entries({period:'period',operation:'operation',trend:'trend',consumptionMode:'consumption-mode',consumptionMetric:'consumption-metric',
-      alerts:'alerts',historyFlow:'history-flow',historyMetric:'history-metric',nowFlow:'now-flow',homeFlow:'home-flow',homeSource:'home-source',homeStructure:'home-structure',batchGroup:'batch-group'})) {
+      alerts:'alerts',historyFlow:'history-flow',historyMetric:'history-metric',nowFlow:'now-flow',homeFlow:'home-flow',homeSourceIn:'home-source-in',homeSourceOut:'home-source-out',homeStructure:'home-structure',batchGroup:'batch-group'})) {
       if(d[key]) {
         const repeated=Array.from(document.querySelectorAll(`[data-${attribute}="${d[key]}"]`));
         const groupIndex=repeated.indexOf(el);

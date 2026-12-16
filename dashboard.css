@@ -800,22 +800,22 @@ dialog.scenic-detail[data-active-tab=stats][open] { grid-template-rows:auto auto
 .home-flow-trend .chart-legend { margin:0 0 1px; font-size:12px; }
 .home-flow-trend .trend-chart { flex:1 1 auto; width:100%; height:auto; min-height:64px; max-height:132px; margin-top:2px; }
 
-/* 客流来源：省内 / 省外 */
-.home-source-split { display:flex; flex-direction:column; gap:4px; margin-bottom:6px; }
-.home-source-split-bar { display:flex; height:9px; border:1px solid #2b6f8766; background:#0a2c4469; overflow:hidden; }
-.home-source-split-bar i { display:block; width:var(--w); background:var(--tone); opacity:.9; box-shadow:inset -1px 0 #04141f; }
-.home-source-split-legend { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; color:#a5c8df; white-space:nowrap; }
-.home-source-split-legend span { display:inline-flex; align-items:center; gap:4px; }
-.home-source-split-legend em { width:7px; height:7px; background:var(--tone); display:inline-block; flex:none; }
-.home-source-split-legend b { font:13px Bahnschrift,Consolas,sans-serif; color:#e2fbff; margin-left:2px; }
-.home-source-group + .home-source-group { margin-top:5px; padding-top:5px; border-top:1px dashed #2b6f8740; }
-.home-source-group-head { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:2px; font-size:12px; color:#9fd8ea; line-height:16px; }
-.home-source-group-head b { font:13px Bahnschrift,Consolas,sans-serif; color:#b5fff1; }
-.home-source-panel .bars { gap:3px; }
-.home-source-panel .bar-row { grid-template-rows:13px 3px; row-gap:1px; padding-block:0; }
-.home-source-panel .bar-row :is(.rank-index,.rank-label,b) { font-size:12px; line-height:1; }
-.home-source-panel .bar-row i { height:3px; }
-
+/* 客流来源：省内城市（城市/区县） + 省外（省份/城市）双列排名 */
+.home-source-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.08fr); gap:10px; flex:1; min-height:0; }
+.home-source-col { display:flex; flex-direction:column; min-width:0; min-height:0; }
+.home-source-col + .home-source-col { padding-left:9px; border-left:1px dashed #2b6f8740; }
+.home-source-col-head { display:flex; align-items:center; justify-content:space-between; gap:3px; min-height:24px; margin-bottom:2px; }
+.home-source-col-head h4 { margin:0; font-size:12px; font-weight:600; color:#9fd8ea; letter-spacing:.2px; white-space:nowrap; }
+.home-source-col-head h4 small { margin-left:3px; font:11px Bahnschrift,Consolas,sans-serif; font-weight:500; color:#7ea6bf; }
+.home-source-col-head .segments { gap:3px; }
+.home-source-col-head .segments button { font-size:11px; padding:2px 6px; }
+.home-source-col .bars { gap:2px; }
+.home-source-col .bar-row { grid-template-columns:minmax(0,1fr) auto; grid-template-rows:12px 3px; column-gap:4px; row-gap:1px; padding-block:0; border:0; }
+.home-source-col .bar-row .rank-index { display:none; }
+.home-source-col .bar-row .rank-label { font-size:12px; color:#c2e4f3; }
+.home-source-col .bar-row b { font-size:11px; color:#b9e6f5; text-align:right; }
+.home-source-col .bar-row i { grid-column:1/-1; height:3px; }
+.home-source-panel .panel-note { margin-top:auto; padding-top:4px; }
 
 /* 中列 · 州级热力图 */
 .home-map-panel { display:flex; flex-direction:column; min-height:0; padding:0 6px 6px; }
