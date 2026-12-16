@@ -684,9 +684,10 @@ dialog.scenic-detail[data-active-tab=monitor][open] { height:min(790px,calc(100d
 /* =====================================================================
    WB3.0 · 首页（黔东南州地州视角：三栏结构 + 州级客流热力图）
    ===================================================================== */
-.home-layout { display:grid; grid-template-columns:minmax(0,.93fr) minmax(0,1.58fr) minmax(0,.93fr); gap:10px; align-items:start; }
-.home-col { display:flex; flex-direction:column; gap:10px; min-width:0; }
-.home-center { display:flex; flex-direction:column; gap:10px; min-width:0; }
+.home-layout { display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.68fr) minmax(0,.9fr); gap:10px; align-items:stretch; }
+.home-col { display:flex; flex-direction:column; gap:10px; min-width:0; min-height:0; }
+.home-col>.home-panel { flex:1 1 auto; }
+.home-center { display:flex; flex-direction:column; gap:10px; min-width:0; min-height:0; }
 .home-panel { padding:0 12px 8px; min-width:0; }
 .home-panel>.p-panel-head { height:30px; margin-bottom:4px; }
 .home-panel>.p-panel-head h3 { font-size:13px; }
@@ -765,11 +766,20 @@ dialog.scenic-detail[data-active-tab=monitor][open] { height:min(790px,calc(100d
 .home-trend .panel-note { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
 /* 中列 · 州级热力图 */
-.home-map-panel { display:flex; flex-direction:column; min-height:0; padding:0 10px 8px; }
+.home-map-panel { display:flex; flex-direction:column; min-height:0; padding:0 6px 6px; }
+.home-map-stage { position:relative; flex:1; min-height:500px; perspective:1500px; perspective-origin:50% 38%; margin:0 -2px; }
+.home-map-stage::before { content:''; position:absolute; left:5%; right:5%; bottom:8px; height:30%; border-radius:50%; z-index:0;
+  background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.78) 0%,rgba(0,0,0,.5) 42%,transparent 74%); filter:blur(12px); transform:translateY(8px); pointer-events:none; }
 .home-map-panel>.p-panel-head { height:30px; margin-bottom:4px; }
 .home-map-meta { font-size:12px; color:#8fb6ca; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.home-map { flex:1; min-height:460px; width:100%; position:relative; isolation:isolate; overflow:hidden; border:1px solid #2b6f8740;
-  background:radial-gradient(ellipse at 50% 50%,#103a57a6,transparent 70%),linear-gradient(150deg,#061a2ecc,#041426e0); }
+.home-map { position:absolute; left:24px; right:24px; top:6px; bottom:30px; width:auto; height:auto; min-height:0; isolation:isolate; overflow:hidden;
+  transform:rotateX(20deg) rotateZ(-1.2deg); transform-origin:50% 54%; transform-style:preserve-3d; will-change:transform;
+  border:1px solid #4aa5bf; z-index:1;
+  box-shadow:0 8px 0 -2px #123a53,0 14px 0 -2px #071c2e,0 30px 40px -10px rgba(0,0,0,.85),0 16px 26px -8px rgba(0,0,0,.55),0 0 0 1px rgba(84,210,220,.16),0 0 42px rgba(58,196,212,.16);
+  background:radial-gradient(ellipse at 50% 50%,#103a57a6,transparent 70%),linear-gradient(150deg,#0a233de6,#051321f2),
+    repeating-linear-gradient(90deg,transparent 0 62px,#4093aa14 63px),repeating-linear-gradient(0deg,transparent 0 62px,#4093aa14 63px); }
+.home-map::after { content:''; position:absolute; inset:0; z-index:450; pointer-events:none;
+  background:linear-gradient(180deg,rgba(9,32,54,.32),transparent 22%,transparent 76%,rgba(2,10,20,.42)); box-shadow:inset 0 0 34px rgba(2,12,24,.55); }
 .home-heat-canvas { position:absolute; left:0; top:0; }
 .home-spot-marker { background:transparent; border:0; }
 .home-spot { position:absolute; left:0; top:0; width:0; height:0; padding:0; border:0; background:none; cursor:pointer; font-family:"Microsoft YaHei",sans-serif; }
@@ -782,7 +792,7 @@ dialog.scenic-detail[data-active-tab=monitor][open] { height:min(790px,calc(100d
 .home-spot.dir-top span { left:50%; transform:translateX(-50%); bottom:11px; }
 .home-spot:hover span, .home-spot:focus-visible span { background:#8a5a12; border-color:#ffd166; color:#fff; }
 .home-spot:focus-visible { outline:none; }
-.home-map-foot { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-top:6px; font-size:12px; color:#8fb6ca; white-space:nowrap; overflow:hidden; }
+.home-map-foot { position:relative; z-index:2; display:flex; align-items:center; justify-content:space-between; gap:12px; padding-top:6px; font-size:12px; color:#8fb6ca; white-space:nowrap; overflow:hidden; }
 .home-heat-legend { display:flex; align-items:center; gap:6px; color:#bcdcec; flex:none; }
 .home-heat-legend em { font-style:normal; color:#8fb6ca; }
 .home-heat-legend i { display:inline-block; width:140px; height:10px; border:1px solid #2b6f8766;
@@ -811,9 +821,10 @@ dialog.scenic-detail[data-active-tab=monitor][open] { height:min(790px,calc(100d
   #page-content[data-page=home] .home-center>.home-panel { display:flex; flex-direction:column; min-height:0; overflow:hidden; }
   #page-content[data-page=home] .home-panel .panel-body { flex:1; min-height:0; overflow:hidden; }
   #page-content[data-page=home] .home-center { min-height:0; }
+  #page-content[data-page=home] .home-map-stage { flex:1; min-height:0; }
   #page-content[data-page=home] .home-chips { flex:none; }
   #page-content[data-page=home] .home-map-panel { flex:1; min-height:0; }
-  #page-content[data-page=home] .home-map { flex:1; min-height:0; }
+  #page-content[data-page=home] .home-map { position:absolute; min-height:0; }
   #page-content[data-page=home] .home-panel .bars { flex:1; min-height:0; align-content:space-evenly; gap:0; }
   #page-content[data-page=home] .home-trend .trend-chart { flex:1 1 0%; width:100%; height:auto; min-height:64px; max-height:none; }
   #page-content[data-page=home] .home-duo { flex:1; min-height:0; }

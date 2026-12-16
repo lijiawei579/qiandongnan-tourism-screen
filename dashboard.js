@@ -227,7 +227,7 @@
     return `<div class="home-chips">${chips.map(([label,value,unit,color])=>`<div class="home-chip" style="--accent:${color}"><span>${label}</span><b>${value}<small>${unit}</small></b></div>`).join('')}</div>
       <section class="p-panel home-panel home-map-panel" aria-labelledby="home-map-title">
         <header class="p-panel-head"><h3 id="home-map-title">黔东南州 · 客流热力图</h3><span class="home-map-meta">网格 100m · 15 分钟窗口 ${seriesWindow} · 演示</span></header>
-        <div id="home-heat-map" class="home-map" role="region" aria-label="黔东南州客流热力图，含 5 个可点击景区点位"></div>
+        <div class="home-map-stage"><div id="home-heat-map" class="home-map" role="region" aria-label="黔东南州客流热力图，含 5 个可点击景区点位"></div></div>
         <div class="home-map-foot">
           <span class="home-heat-legend">热力度 <em>低</em><i aria-hidden="true"></i><em>高</em></span>
           <span class="home-map-note">州级热力为演示示意（接口网格 100m×100m / 15 分钟，覆盖限小范围围栏）；点击景区点位查看详情</span>
