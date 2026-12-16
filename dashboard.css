@@ -793,6 +793,29 @@ dialog.scenic-detail[data-active-tab=stats][open] { grid-template-rows:auto auto
 .home-trend .chart-legend { margin:0 0 2px; }
 .home-trend .trend-chart { flex:none; width:100%; height:auto; min-height:0; max-height:150px; }
 .home-trend .panel-note { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+/* 客流情况（合并近 14 日趋势） */
+.home-flow-trend { display:flex; flex-direction:column; flex:1 1 auto; min-height:0; margin-top:6px; padding-top:6px; border-top:1px dashed #2b6f8740; }
+.home-flow-trend-head { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; color:#9fd8ea; line-height:16px; }
+.home-flow-trend-head span:last-child { color:#8fb6ca; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.home-flow-trend .chart-legend { margin:0 0 1px; font-size:12px; }
+.home-flow-trend .trend-chart { flex:1 1 auto; width:100%; height:auto; min-height:64px; max-height:132px; margin-top:2px; }
+
+/* 客流来源：省内 / 省外 */
+.home-source-split { display:flex; flex-direction:column; gap:4px; margin-bottom:6px; }
+.home-source-split-bar { display:flex; height:9px; border:1px solid #2b6f8766; background:#0a2c4469; overflow:hidden; }
+.home-source-split-bar i { display:block; width:var(--w); background:var(--tone); opacity:.9; box-shadow:inset -1px 0 #04141f; }
+.home-source-split-legend { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; color:#a5c8df; white-space:nowrap; }
+.home-source-split-legend span { display:inline-flex; align-items:center; gap:4px; }
+.home-source-split-legend em { width:7px; height:7px; background:var(--tone); display:inline-block; flex:none; }
+.home-source-split-legend b { font:13px Bahnschrift,Consolas,sans-serif; color:#e2fbff; margin-left:2px; }
+.home-source-group + .home-source-group { margin-top:5px; padding-top:5px; border-top:1px dashed #2b6f8740; }
+.home-source-group-head { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:2px; font-size:12px; color:#9fd8ea; line-height:16px; }
+.home-source-group-head b { font:13px Bahnschrift,Consolas,sans-serif; color:#b5fff1; }
+.home-source-panel .bars { gap:3px; }
+.home-source-panel .bar-row { grid-template-rows:13px 3px; row-gap:1px; padding-block:0; }
+.home-source-panel .bar-row :is(.rank-index,.rank-label,b) { font-size:12px; line-height:1; }
+.home-source-panel .bar-row i { height:3px; }
+
 
 /* 中列 · 州级热力图 */
 .home-map-panel { display:flex; flex-direction:column; min-height:0; padding:0 6px 6px; }
@@ -855,7 +878,7 @@ dialog.scenic-detail[data-active-tab=stats][open] { grid-template-rows:auto auto
   .panorama:has(#page-content[data-page=home]) { height:100dvh; min-height:0; overflow:hidden; }
   #page-content[data-page=home] { display:flex; flex-direction:column; min-height:0; overflow:hidden; }
   #page-content[data-page=home] .home-layout { flex:1; min-height:0; align-items:stretch; }
-  #page-content[data-page=home] .home-col.left { display:grid; grid-template-rows:minmax(0,.98fr) minmax(0,1.04fr) minmax(0,.98fr); gap:10px; min-height:0; }
+  #page-content[data-page=home] .home-col.left { display:grid; grid-template-rows:minmax(0,1.44fr) minmax(0,1fr); gap:10px; min-height:0; }
   #page-content[data-page=home] .home-col.right { display:grid; grid-template-rows:minmax(0,.96fr) minmax(0,1.12fr) minmax(0,.92fr); gap:10px; min-height:0; }
   #page-content[data-page=home] .home-col>.home-panel,
   #page-content[data-page=home] .home-center>.home-panel { display:flex; flex-direction:column; min-height:0; overflow:hidden; }
@@ -867,6 +890,8 @@ dialog.scenic-detail[data-active-tab=stats][open] { grid-template-rows:auto auto
   #page-content[data-page=home] .home-map { position:absolute; min-height:0; }
   #page-content[data-page=home] .home-panel .bars { flex:1; min-height:0; align-content:space-evenly; gap:0; }
   #page-content[data-page=home] .home-trend .trend-chart { flex:1 1 0%; width:100%; height:auto; min-height:64px; max-height:none; }
+  #page-content[data-page=home] .home-flow-trend .trend-chart { min-height:60px; max-height:none; }
+  #page-content[data-page=home] .home-source-panel .panel-note { margin-top:auto; }
   #page-content[data-page=home] .home-duo { flex:1; min-height:0; }
   #page-content[data-page=home] .home-duo-item { min-height:0; }
   #page-content[data-page=home] .home-duo .column-chart { flex:1; height:auto; min-height:0; }

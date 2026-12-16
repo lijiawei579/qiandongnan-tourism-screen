@@ -174,18 +174,52 @@
           <div><span>近 14 日峰值</span><b>${format(peak?.value??0)}<small>人</small></b><em>${peak?.date??'—'} · 日客流指数</em></div>
           ${sub('景区 7 日累计',scenic7,{text:'同比 '+signedPct(scenicYoy),delta:scenicYoy},`${spots.length} 个景区 · ${last7[0].date} 至 ${last7.at(-1).date} · 按日客流指数累计`)}
         </div>
+        <div class="home-flow-trend">
+          <div class="home-flow-trend-head"><span>近 14 日客流趋势</span><span>${last.date} · 较上年同日 ${signedPct(last.yoy)}</span></div>
+          ${chart.trend(rec.days.map(day=>({label:day.date,value:day.value})), qdn.flowUnit, {width:640,height:150,labels:4,
+            compare:rec.days.map(day=>({label:day.date,value:day.previous??null}))})}
+        </div>
       </div>
     </section>`;
   }
 
   function homeSourcePanel() {
-    const modes=[['province','省份'],['city','城市'],['adcode','区县']];
-    const docs={province:['pmnt_province_list','常驻省份'],city:['pmnt_city_list','常驻城市'],adcode:['yt_pmnt_adcode_list','常驻区县']};
-    const [key,title]=docs[state.homeSource]??docs.province;
+    const guizhouCities=new Set(['贵阳市','六盘水市','遵义市','安顺市','毕节市','铜仁市','凯里市','都匀市','兴义市']);
+    const provinces=homeProfile('pmnt_province_list');
+    const cities=homeProfile('pmnt_city_list');
+    const insideRaw=cities.filter(row=>guizhouCities.has(row.label)).sort((a,b)=>b.value-a.value);
+    const provinceInside=provinces.find(row=>row.label.includes('贵州'))?.value??0;
+    const insideShare=insideRaw.length?insideRaw.reduce((sum,row)=>sum+row.value,0):provinceInside;
+    const outsideShare=Math.max(0,100-insideShare);
+    const insideRows=[...insideRaw];
+    if(!insideRows.length) insideRows.push({label:'贵州省内',value:+insideShare.toFixed(1)});
+    const outsideAll=provinces.filter(row=>!row.label.includes('贵州')&&!row.label.includes('其他')).sort((a,b)=>b.value-a.value);
+    const outsideTop=outsideAll.slice(0,4).map(row=>({...row}));
+    const outsideRest=Math.max(0,outsideShare-outsideTop.reduce((sum,row)=>sum+row.value,0));
+    const outsideRows=[...outsideTop];
+    if(outsideRest>=.1) outsideRows.push({label:'其他省外',value:+outsideRest.toFixed(1)});
+    if(!outsideRows.length) outsideRows.push({label:'贵州省外',value:+outsideShare.toFixed(1)});
+    const fmt=value=>(Math.round(value*10)/10).toFixed(1).replace(/\.0$/,'')+'%';
     return panel('客流来源',
-      `${chart.bars(homeProfile(key),{limit:6,tone:tone.teal})}
-       <p class="panel-note">${title}分布 · 先机 T+2 · 天级 · 市州级样本占比</p>`,
-      {cls:'home-panel home-source-panel',action:tabs('home-source',modes,state.homeSource,'客流来源维度')});
+      `<div class="home-source-split">
+        <div class="home-source-split-bar" role="img" aria-label="省内 ${fmt(insideShare)}，省外 ${fmt(outsideShare)}">
+          <i style="--w:${insideShare}%;--tone:${tone.teal}"></i><i style="--w:${outsideShare}%;--tone:${tone.blue}"></i>
+        </div>
+        <div class="home-source-split-legend">
+          <span><em style="--tone:${tone.teal}"></em>省内<b>${fmt(insideShare)}</b></span>
+          <span><em style="--tone:${tone.blue}"></em>省外<b>${fmt(outsideShare)}</b></span>
+        </div>
+      </div>
+      <div class="home-source-group">
+        <div class="home-source-group-head"><span>省内 · 城市分布</span><b>${fmt(insideShare)}</b></div>
+        ${chart.bars(insideRows,{limit:6,tone:tone.teal})}
+      </div>
+      <div class="home-source-group">
+        <div class="home-source-group-head"><span>省外 · 省份分布</span><b>${fmt(outsideShare)}</b></div>
+        ${chart.bars(outsideRows,{limit:6,tone:tone.blue})}
+      </div>
+      <p class="panel-note">省内城市 / 省外省份 · 先机 T+2 · 天级 · 近 7 日样本占比</p>`,
+      {cls:'home-panel home-source-panel',tag:'先机 T+2 · 天级'});
   }
 
   function homePortraitPanel() {
@@ -222,17 +256,6 @@
       {cls:'home-panel home-ability-panel',tag:'先机 T+2 · 天级'});
   }
 
-  function homeTrendPanel(recTotal, recVisitor) {
-    const recent=state.nowFlow==='total'?recTotal:recVisitor;
-    const lastDay=recent.days.at(-1);
-    return panel('客流趋势',
-      `<div class="home-trend-tools">${tabs('now-flow',Object.entries(flowLabels),state.nowFlow,'客流类型')}<span>近 14 日 · 最新 ${lastDay.date}</span></div>`+
-      chart.trend(recent.days.map(day=>({label:day.date,value:day.value})), qdn.flowUnit, {width:430,height:150,labels:4,
-        compare:recent.days.map(day=>({label:day.date,value:day.previous??null}))})+
-      `<p class="panel-note">最新日 ${format(lastDay.value??0)} 人 · 较上年同日 ${signedPct(lastDay.yoy)} · 实线本期 / 虚线上年同期</p>`,
-      {cls:'home-panel home-trend',tag:'全域 · 天级'});
-  }
-
   function homeCenter(spots) {
     const flowSum=spots.reduce((total,spot)=>total+spot.base,0);
     const capacityRank=[...spots].map(spot=>({spot,rate:rate(spot)})).filter(item=>item.rate!=null).sort((a,b)=>b.rate-a.rate);
@@ -266,7 +289,7 @@
     const recTotal=qdn.dailyHistory(area,'total',14,latestDay);
     const recVisitor=qdn.dailyHistory(area,'visitor',14,latestDay);
     return `<div class="home-layout">
-      <div class="home-col left">${homeFlowPanel(spots,recTotal,recVisitor)}${homeTrendPanel(recTotal,recVisitor)}${homeSourcePanel()}</div>
+      <div class="home-col left">${homeFlowPanel(spots,recTotal,recVisitor)}${homeSourcePanel()}</div>
       <div class="home-center">${homeCenter(spots)}</div>
       <div class="home-col right">${homeStructurePanel()}${homeAbilityPanel()}${homePortraitPanel()}</div>
     </div>`;
@@ -1322,12 +1345,13 @@
   }
   const notes = {
     home:['全市概览口径（地州视角 + 天级画像 + 热力）',
-      `<dl><dt>页面结构</dt><dd>三栏结构：左栏客流情况、客流趋势、客流来源；中间黔东南州客流热力图与景区点位；右栏人群结构、消费能力、游客画像。</dd>
+      `<dl><dt>页面结构</dt><dd>三栏结构：左栏客流情况（含近 14 日客流趋势）、客流来源（区分省内 / 省外）；中间黔东南州客流热力图与景区点位；右栏人群结构、消费能力、游客画像。</dd>
       <dt>画像口径（天级）</dt><dd>客流来源、游客画像、人群结构、消费能力均改为<strong>天级</strong>数据：先机数据集市 T+2（市州级），取近 7 日（${homeBatchStart} 至 ${homeBatchEnd}）样本占比；覆盖常驻省份／城市／区县、年龄／性别、学历／职业大类／行业、资产等级／消费水平共 10 个客流洞察维度。</dd>
       <dt>热力图</dt><dd>参照 <code>/rest/rt/fence/heat</code>：15 分钟窗口、100m×100m 网格，取 <code>area_data</code> 网格中心与强度着色，热力度由低到高为蓝→绿→黄→红。接口网格覆盖限 0.01–80 km² 的小范围围栏；全市概览州级热力为演示示意，景区实时热力与监控同页，见景区弹窗「景区实况」。</dd>
       <dt>两套时钟</dt><dd>全域客流只有天级（最新 ${latestDay}），景区 15 分钟实时快照 ${liveUpdated}；左上客流情况同时标注两者，不混算。</dd>
       <dt>中栏指标带</dt><dd>A级景区数 65 家（5A 1、4A 23、3A 41，来源：黔东南州人民政府《黔东南州A级景区名录》2025-08）；监测景区数按已接入点位统计；景区实时客流与最高景区承载率取自 15 分钟实时快照，承载率下方滚动展示各景区承载率。</dd>
-      <dt>客流情况</dt><dd>左上「客流情况」可在<strong>总客流 / 访客流</strong>间切换；景区客流改为<strong>近 7 日累计</strong>（5 个景区按日客流指数累计）并标注同比，同比为这 7 日与上年同期同日对比。</dd>
+      <dt>客流情况</dt><dd>左上「客流情况」合并了近 14 日客流趋势，可在<strong>总客流 / 访客流</strong>间切换（指标与趋势联动）；景区客流为<strong>近 7 日累计</strong>（5 个景区按日客流指数累计）并标注同比。</dd>
+      <dt>客流来源</dt><dd>按<strong>省内 / 省外</strong>区分：比例条给出省内、省外占比；省内按城市分布（贵阳市、凯里市等省内市州），省外按省份分布（湖南、广东、四川、重庆等，其余合并为其他省外）。</dd>
       <dt>指标</dt><dd>总客流含本地常住居民；访客流为非本地常住居民及短期到访者，两者独立返回，不支持相减推算。</dd></dl>`],
     now:['统计分析口径',
       `<dl><dt>范围与粒度</dt><dd>统计分析只承接黔东南州（市州级）天级数据：最新完整日 ${latestDay}，历史日客流指数可回溯 365 天。景区 15 分钟实时客流见景区弹窗「景区实况」，景区画像见「景区统计」（天级）。</dd>
