@@ -222,9 +222,21 @@
 
   function homeCenter(spots) {
     const flowSum=spots.reduce((total,spot)=>total+spot.base,0);
-    const onSiteSum=spots.reduce((total,spot)=>total+(qdn.onSite[spot.id]??0),0);
-    const chips=[['监测景区',spots.length,'处',tone.teal],['监测区县',qdn.counties.length,'个',tone.blue],['景区实时客流',format(flowSum),'人',tone.gold],['景区在园人数',format(onSiteSum),'人',tone.cyan]];
-    return `<div class="home-chips">${chips.map(([label,value,unit,color])=>`<div class="home-chip" style="--accent:${color}"><span>${label}</span><b>${value}<small>${unit}</small></b></div>`).join('')}</div>
+    const capacityRank=[...spots].map(spot=>({spot,rate:rate(spot)})).filter(item=>item.rate!=null).sort((a,b)=>b.rate-a.rate);
+    const topCapacity=capacityRank[0];
+    // 黔东南州 A 级景区公开名录（州政府网 2025-08）：5A 1、4A 23、3A 41，共 65 家
+    const aLevel={total:65,detail:'5A 1 · 4A 23 · 3A 41'};
+    const tickerSource=capacityRank.map(item=>`<span>${item.spot.name}<b>${chart.percent(item.rate)}</b></span>`).join('<i aria-hidden="true">·</i>')+'<i aria-hidden="true">·</i>';
+    const capacitySub=topCapacity
+      ? `<div class="home-chip-sub home-chip-ticker" title="最高：${topCapacity.spot.name} ${chart.percent(topCapacity.rate)}"><div class="home-chip-track" aria-label="${capacityRank.map(item=>item.spot.name+' '+chart.percent(item.rate)).join('，')}">${tickerSource}${tickerSource}</div></div>`
+      : '<div class="home-chip-sub">暂无承载率数据</div>';
+    const chips=[
+      ['A级景区数',aLevel.total,'家',tone.teal,`<div class="home-chip-sub" title="来源：黔东南州人民政府《黔东南州A级景区名录》2025-08">${aLevel.detail}</div>`],
+      ['监测景区数',spots.length,'处',tone.blue,'<div class="home-chip-sub">重点景区点位 · 15 分钟</div>'],
+      ['景区实时客流',format(flowSum),'人',tone.gold,`<div class="home-chip-sub" title="更新时间 ${liveUpdated}">更新 ${qdn.snapshotDate.slice(5)} ${qdn.snapshotTime}</div>`],
+      ['最高景区承载率',topCapacity?chart.percent(topCapacity.rate):'—','',tone.cyan,capacitySub]
+    ];
+    return `<div class="home-chips">${chips.map(([label,value,unit,color,sub])=>`<div class="home-chip" style="--accent:${color}"><span>${label}</span><b>${value}${unit?`<small>${unit}</small>`:''}</b>${sub??''}</div>`).join('')}</div>
       <section class="p-panel home-panel home-map-panel" aria-labelledby="home-map-title">
         <header class="p-panel-head"><h3 id="home-map-title">黔东南州 · 客流热力图</h3><span class="home-map-meta">网格 100m · 15 分钟窗口 ${seriesWindow} · 演示</span></header>
         <div class="home-map-stage"><div id="home-heat-map" class="home-map" role="region" aria-label="黔东南州客流热力图，含 5 个可点击景区点位"></div></div>
@@ -1274,6 +1286,7 @@
       <dt>客流洞察维度</dt><dd>按《实时类 API2.0》客流洞察（<code>/rest/rt/fence/profile</code>）10 个维度：性别、年龄、职业、行业、学历、资产等级、消费水平、常驻区县、常驻城市、常驻省份；页面按「来源（省份／城市／区县）— 画像（年龄／性别）— 结构（学历／职业／行业）— 消费能力（资产／消费水平）」分布展示。</dd>
       <dt>热力图</dt><dd>参照 <code>/rest/rt/fence/heat</code>：15 分钟窗口、100m×100m 网格，取 <code>area_data</code> 网格中心与强度着色，热力度由低到高为蓝→绿→黄→红。接口网格覆盖限 0.01–80 km² 的小范围围栏；首页州级热力为演示示意，景区实时热力见景区详情「景区监测」。</dd>
       <dt>两套时钟</dt><dd>全域客流只有天级（最新 ${latestDay}），景区 15 分钟实时快照 ${liveUpdated}；左上客流情况同时标注两者，不混算。</dd>
+      <dt>中栏指标带</dt><dd>A级景区数 65 家（5A 1、4A 23、3A 41，来源：黔东南州人民政府《黔东南州A级景区名录》2025-08）；监测景区数按已接入点位统计；景区实时客流与最高景区承载率取自 15 分钟实时快照，承载率下方滚动展示各景区承载率。</dd>
       <dt>指标</dt><dd>总客流含本地常住居民；访客流为非本地常住居民及短期到访者，两者独立返回，不支持相减推算。</dd></dl>`],
     now:['统计分析口径',
       `<dl><dt>范围与粒度</dt><dd>统计分析只承接黔东南州（市州级）天级数据：最新完整日 ${latestDay}，历史日客流指数可回溯 365 天。景区 15 分钟实时客流见景区弹窗「景区实况」，景区画像见「景区统计」（天级）。</dd>
