@@ -256,15 +256,30 @@
     const homeMap=L.map(wrapper,{crs,attributionControl:false,zoomControl:false,zoomAnimation:false,zoomSnap:.1,zoomDelta:.5,
       scrollWheelZoom:false,dragging:false,doubleClickZoom:false,boxZoom:false,keyboard:false,touchZoom:false});
     map=homeMap;
-    const base=L.geoJSON(qdnBoundaries,{interactive:false,style:{color:'#0f3f5e',weight:.6,fillColor:'#0e2c46',fillOpacity:1}}).addTo(homeMap);
+    const base=L.geoJSON(qdnBoundaries,{interactive:false,style:{color:'#7fe0ff',weight:1,opacity:.8,fillColor:'#1c49ae',fillOpacity:1,fillRule:'evenodd'}}).addTo(homeMap);
+    const overlaySvg=wrapper.querySelector('.leaflet-overlay-pane svg');
+    if (overlaySvg) {
+      const ns='http://www.w3.org/2000/svg';
+      const nums=(overlaySvg.getAttribute('viewBox')||'0 0 1000 700').trim().split(/\s+/).map(Number);
+      const [vx,vy,vw,vh]=nums.length===4?nums:[0,0,1000,700];
+      const defs=document.createElementNS(ns,'defs');
+      const grad=document.createElementNS(ns,'linearGradient');
+      grad.setAttribute('id','homeBodyGrad');
+      grad.setAttribute('gradientUnits','userSpaceOnUse');
+      grad.setAttribute('x1',vx+vw*.22); grad.setAttribute('y1',vy+vh);
+      grad.setAttribute('x2',vx+vw*.62); grad.setAttribute('y2',vy);
+      [['0','#3f8cf5'],['.38','#2764d4'],['.72','#1a44a8'],['1','#123382']].forEach(([offset,color])=>{
+        const stop=document.createElementNS(ns,'stop');
+        stop.setAttribute('offset',offset); stop.setAttribute('stop-color',color); grad.appendChild(stop);
+      });
+      defs.appendChild(grad);
+      overlaySvg.insertBefore(defs,overlaySvg.firstChild);
+      overlaySvg.querySelectorAll('path').forEach(path=>path.setAttribute('fill','url(#homeBodyGrad)'));
+    }
     const heatPane=homeMap.createPane('homeHeat');
     heatPane.style.zIndex='420'; heatPane.style.pointerEvents='none';
     const canvas=L.DomUtil.create('canvas','home-heat-canvas',heatPane);
     canvas.setAttribute('aria-hidden','true');
-    const outlinePane=homeMap.createPane('homeOutline');
-    outlinePane.style.zIndex='440'; outlinePane.style.pointerEvents='none';
-    L.geoJSON(qdnBoundaries,{pane:'homeOutline',interactive:false,style:{color:'#5fd6ea',weight:1.1,opacity:.85,fill:false}}).addTo(homeMap);
-
     const spots=qdn.scoped('all');
     const countyHeat={'凯里市':.64,'雷山县':.6,'镇远县':.62,'黎平县':.5,'从江县':.48,'榕江县':.52,'台江县':.48,'剑河县':.42,'施秉县':.4,'黄平县':.38,'丹寨县':.37,'麻江县':.36,'三穗县':.34,'天柱县':.32,'锦屏县':.32,'岑巩县':.3};
     const points=qdn.counties.map(county=>({lat:county.center[1],lng:county.center[0],value:countyHeat[county.name]??.32,radius:52000}));
