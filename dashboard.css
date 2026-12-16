@@ -398,15 +398,28 @@ dialog.scenic-detail[open] { grid-template-rows:62px 36px 302px 49px minmax(0,1f
 .camera-video { width:100%; display:block; background:#06192e; }
 .camera-view.camera-online .camera-cross { border-color:#59caa58f; }
 
-dialog.scenic-detail[open] { grid-template-rows:62px auto 50px minmax(0,1fr) 30px; height:min(790px,calc(100dvh - 34px)); }
-dialog.scenic-detail[data-active-tab=stats][open] { grid-template-rows:62px auto 50px auto minmax(0,1fr) 30px; }
-dialog.scenic-detail[data-active-tab=monitor][open] { height:min(790px,calc(100dvh - 34px)); }
+dialog.scenic-detail[open] { grid-template-rows:auto auto 50px minmax(0,1fr) 30px; height:min(790px,calc(100dvh - 34px)); }
+dialog.scenic-detail[data-active-tab=stats][open] { grid-template-rows:auto auto 50px auto minmax(0,1fr) 30px; }
+/* 固定顶栏：景区图片 + 基础信息 */
+.sd-header.sd-header-rich { align-items:center; gap:16px; padding:10px 30px; }
+.sd-identity { display:flex; align-items:center; gap:14px; min-width:0; flex:1; }
+.sd-thumb { position:relative; flex:none; width:140px; height:82px; overflow:hidden; border:1px solid #3ea7c0; background:#0a243b; box-shadow:0 4px 14px #00122399, inset 0 0 0 1px #7ce8ff22; }
+.sd-thumb svg { display:block; width:100%; height:100%; }
+.sd-thumb-tag { position:absolute; right:3px; bottom:3px; padding:0 4px; font-size:10px; line-height:14px; color:#bfeefb; background:#06182ccc; border:1px solid #2f7f9466; }
+.sd-identity-copy { min-width:0; }
+.sd-identity-copy small { display:block; color:#4d9ab3; font-size:10px; letter-spacing:2px; }
+.sd-header.sd-header-rich h2 { display:block; margin:2px 0 0; color:#75e8ff; font-size:23px; letter-spacing:1px; line-height:1.2; }
+.sd-basic { display:flex; flex-wrap:wrap; gap:3px 22px; margin:5px 0 0; padding:0; }
+.sd-basic>div { display:flex; gap:5px; align-items:baseline; white-space:nowrap; }
+.sd-basic dt { color:#6fa6bd; font-size:11px; }
+.sd-basic dd { margin:0; color:#d2edf9; font-size:12px; }
 .scenic-detail .sd-context { min-height:42px; justify-content:flex-start; }
 .sd-context .sd-demo { margin-left:auto; white-space:nowrap; }
 .sd-context .sd-available { color:#a5d0dd; }
 .detail-date-controls,.detail-stats-tools { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
 .detail-stats-tools { justify-content:space-between; color:#9dc3d9; font-size:11px; margin-bottom:14px; }
-.scenic-detail .sd-top.scenic-live { padding:0; }
+.scenic-detail .sd-top.scenic-live { grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:18px; padding:0; }
+.sd-body > .scenic-monitor-layout { margin-top:16px; }
 .scenic-live .sd-traffic,.scenic-live .sd-trend,.scenic-live .sd-image {
   border:1px solid #24658374; padding:12px; background:#0d305455;
 }
@@ -437,6 +450,10 @@ dialog.scenic-detail[data-active-tab=monitor][open] { height:min(790px,calc(100d
   .scenic-detail .sd-context { padding-block:4px; }
   .scenic-detail .sd-context .sd-demo { margin-left:0; }
   .scenic-detail .sd-top { grid-template-columns:1fr; }
+  .sd-header.sd-header-rich { padding:8px 12px; align-items:flex-start; }
+  .sd-thumb { width:92px; height:56px; }
+  .sd-header.sd-header-rich h2 { font-size:18px; }
+  .sd-basic { gap:2px 10px; }
 }
 /* =====================================================================
    WB2.0 · 两张视角主屏：地州视角 / 景区视角（消费、公共数据沿用原样式）
@@ -838,8 +855,8 @@ dialog.scenic-detail[data-active-tab=monitor][open] { height:min(790px,calc(100d
   .panorama:has(#page-content[data-page=home]) { height:100dvh; min-height:0; overflow:hidden; }
   #page-content[data-page=home] { display:flex; flex-direction:column; min-height:0; overflow:hidden; }
   #page-content[data-page=home] .home-layout { flex:1; min-height:0; align-items:stretch; }
-  #page-content[data-page=home] .home-col.left { display:grid; grid-template-rows:minmax(0,1.08fr) minmax(0,.84fr) minmax(0,.98fr); gap:10px; min-height:0; }
-  #page-content[data-page=home] .home-col.right { display:grid; grid-template-rows:minmax(0,.94fr) minmax(0,1.24fr) minmax(0,.68fr); gap:10px; min-height:0; }
+  #page-content[data-page=home] .home-col.left { display:grid; grid-template-rows:minmax(0,.98fr) minmax(0,1.04fr) minmax(0,.98fr); gap:10px; min-height:0; }
+  #page-content[data-page=home] .home-col.right { display:grid; grid-template-rows:minmax(0,.96fr) minmax(0,1.12fr) minmax(0,.92fr); gap:10px; min-height:0; }
   #page-content[data-page=home] .home-col>.home-panel,
   #page-content[data-page=home] .home-center>.home-panel { display:flex; flex-direction:column; min-height:0; overflow:hidden; }
   #page-content[data-page=home] .home-panel .panel-body { flex:1; min-height:0; overflow:hidden; }

@@ -133,7 +133,10 @@
   //   画像维度取自《实时类 API2.0》客流洞察（fence/profile）10 项：性别、年龄、职业、行业、学历、
   //   资产等级、消费水平、常驻区县、常驻城市、常驻省份；热力参照 /rest/rt/fence/heat（100m · 15 分钟）。
   // ======================================================================
-  const homeProfile = key => insightsData.profile('fence', qdn.prefecture, 'total', key);
+  // 首页画像类面板统一采用天级（先机数据集市 T+2，市州级）近 7 日样本
+  const homeBatchEnd = qdn.batchDate;
+  const homeBatchStart = qdn.day(6, homeBatchEnd);
+  const homeProfile = field => qdn.distribution(field, qdn.prefecture.id, homeBatchStart, homeBatchEnd)?.rows ?? [];
   const homeLead = rows => {
     const top=[...rows].sort((a,b)=>b.value-a.value)[0];
     return top?`<p class="home-lead"><span>占比最高 · ${top.label}</span><b>${chart.percent(top.value)}</b></p>`:'';
@@ -177,52 +180,52 @@
 
   function homeSourcePanel() {
     const modes=[['province','省份'],['city','城市'],['adcode','区县']];
-    const docs={province:['pmnt_province_dist','常驻省份'],city:['pmnt_city_dist','常驻城市'],adcode:['pmnt_adcode_dist','常驻区县']};
+    const docs={province:['pmnt_province_list','常驻省份'],city:['pmnt_city_list','常驻城市'],adcode:['yt_pmnt_adcode_list','常驻区县']};
     const [key,title]=docs[state.homeSource]??docs.province;
-    return panel('客流来源参数',
+    return panel('客流来源',
       `${chart.bars(homeProfile(key),{limit:6,tone:tone.teal})}
-       <p class="panel-note">${title}分布 · 客流洞察 10 维之一 · 演示样本占比</p>`,
+       <p class="panel-note">${title}分布 · 先机 T+2 · 天级 · 市州级样本占比</p>`,
       {cls:'home-panel home-source-panel',action:tabs('home-source',modes,state.homeSource,'客流来源维度')});
   }
 
   function homePortraitPanel() {
-    const age=homeProfile('age_dist');
-    const sex=homeProfile('sex_dist');
+    const age=homeProfile('age');
+    const sex=homeProfile('sex');
     const sexTones=['#f08bb3','#49b7ff'];
-    return panel('游客画像参数',
+    return panel('游客画像',
       `<div class="home-block-title"><span>年龄段分布</span><b>${age.length} 段</b></div>
        <div class="home-age-legend">${age.map((row,index)=>`<span><i style="--tone:${chart.colors[index%chart.colors.length]}"></i>${row.label}<b>${chart.percent(row.value)}</b></span>`).join('')}</div>
        <div class="home-seg" role="img" aria-label="年龄分布 ${age.map(row=>row.label+' '+chart.percent(row.value)).join('，')}">${age.map((row,index)=>`<i style="--w:${row.value}%;--tone:${chart.colors[index%chart.colors.length]}"></i>`).join('')}</div>
        <div class="home-block-title home-gender-title"><span>性别分布</span><b>${sex.map(row=>row.label+' '+chart.percent(row.value)).join(' / ')}</b></div>
        <div class="home-gender">${sex.map((row,index)=>`<div class="home-gender-row" style="--tone:${sexTones[index%2]}"><span>${row.label}</span><i><b style="--w:${row.value}%"></b></i><strong>${chart.percent(row.value)}</strong></div>`).join('')}</div>
-       <p class="panel-note">年龄 × 性别 · 客流洞察（fence/profile）· 演示样本占比</p>`,
-      {cls:'home-panel home-portrait-panel',tag:'客流洞察 · 15 分钟'});
+       <p class="panel-note">年龄 × 性别 · 先机 T+2 · 天级 · 市州级样本占比</p>`,
+      {cls:'home-panel home-portrait-panel',tag:'先机 T+2 · 天级'});
   }
 
   function homeStructurePanel() {
     const modes=[['edu','学历'],['occupation','职业'],['company','行业']];
-    const docs={edu:['education_dist','学历分布',tone.blue],occupation:['occupation_dist','职业分布',tone.teal],company:['company_type_dist','行业分布',tone.gold]};
+    const docs={edu:['education','学历分布',tone.blue],occupation:['yt_occupation','职业分布',tone.teal],company:['company_type','行业分布',tone.gold]};
     const [key,title,color]=docs[state.homeStructure]??docs.edu;
     const rows=homeProfile(key);
-    return panel('人群结构参数',
+    return panel('人群结构',
       `${homeLead(rows)}${chart.bars(rows,{limit:6,tone:color})}
-       <p class="panel-note">${title} · 学历 / 职业 / 行业 · 演示样本占比</p>`,
+       <p class="panel-note">${title} · 学历 / 职业 / 行业 · 先机 T+2 · 天级</p>`,
       {cls:'home-panel home-structure-panel',action:tabs('home-structure',modes,state.homeStructure,'人群结构维度')});
   }
 
   function homeAbilityPanel() {
-    return panel('消费能力参数',
+    return panel('消费能力',
       `<div class="home-duo">
-        <div class="home-duo-item"><h4>资产等级</h4>${chart.columns(homeProfile('property_level_dist'),tone.gold)}</div>
-        <div class="home-duo-item"><h4>消费水平</h4>${chart.columns(homeProfile('consumption_level_dist'),tone.teal)}</div>
+        <div class="home-duo-item"><h4>资产等级</h4>${chart.columns(homeProfile('property_level_new'),tone.gold)}</div>
+        <div class="home-duo-item"><h4>消费水平</h4>${chart.columns(homeProfile('consumption_level_new'),tone.teal)}</div>
       </div>`,
-      {cls:'home-panel home-ability-panel',tag:'客流洞察 · 资产 / 消费'});
+      {cls:'home-panel home-ability-panel',tag:'先机 T+2 · 天级'});
   }
 
   function homeTrendPanel(recTotal, recVisitor) {
     const recent=state.nowFlow==='total'?recTotal:recVisitor;
     const lastDay=recent.days.at(-1);
-    return panel('客流趋势参数',
+    return panel('客流趋势',
       `<div class="home-trend-tools">${tabs('now-flow',Object.entries(flowLabels),state.nowFlow,'客流类型')}<span>近 14 日 · 最新 ${lastDay.date}</span></div>`+
       chart.trend(recent.days.map(day=>({label:day.date,value:day.value})), qdn.flowUnit, {width:430,height:150,labels:4,
         compare:recent.days.map(day=>({label:day.date,value:day.previous??null}))})+
@@ -263,9 +266,9 @@
     const recTotal=qdn.dailyHistory(area,'total',14,latestDay);
     const recVisitor=qdn.dailyHistory(area,'visitor',14,latestDay);
     return `<div class="home-layout">
-      <div class="home-col left">${homeFlowPanel(spots,recTotal,recVisitor)}${homeSourcePanel()}${homePortraitPanel()}</div>
+      <div class="home-col left">${homeFlowPanel(spots,recTotal,recVisitor)}${homeTrendPanel(recTotal,recVisitor)}${homeSourcePanel()}</div>
       <div class="home-center">${homeCenter(spots)}</div>
-      <div class="home-col right">${homeStructurePanel()}${homeAbilityPanel()}${homeTrendPanel(recTotal,recVisitor)}</div>
+      <div class="home-col right">${homeStructurePanel()}${homeAbilityPanel()}${homePortraitPanel()}</div>
     </div>`;
   }
 
@@ -408,7 +411,7 @@
       ${kpiCard('统计期客流峰值',format(periodRecord.peakDay?.value??0),unit,tone.gold,`${periodRecord.peakDay?.date??'—'} · 日客流指数`)}
       ${kpiCard(yoyLabel,signedPct(currentYoy.yoy),'',tone.teal,yoyBasis)}
       <div class="yoy-panel">
-        <div class="yoy-panel-head"><span>同比参数</span>${source('同比口径','compare')}</div>
+        <div class="yoy-panel-head"><span>同比</span>${source('同比口径','compare')}</div>
         <div class="yoy-pair">${[['总客流',totalYoy],['访客流',visitorYoy]].map(([label,item])=>`<div class="yoy-item"><span>${label}同比</span><b class="${(item.yoy??0)>=0?'yoy-up':'yoy-down'}">${signedPct(item.yoy)}</b><small>上年同期 ${format(Math.round(item.previous??0))}</small></div>`).join('')}</div>
       </div>
     </section>`;
@@ -1091,7 +1094,7 @@
       return;
     }
     if(state.page==='home') {
-      $('#view-controls').innerHTML=`<span class="overview-scope">黔东南州 · 首页总览</span>
+      $('#view-controls').innerHTML=`<span class="overview-scope">黔东南州 · 全市概览</span>
         <div class="freshness"><span class="cadence">全域 · 天级 ${dailyWindow}</span><span class="cadence batch">景区 · 15 分钟 ${qdn.snapshotTime}</span><span>演示快照</span></div>`;
       return;
     }
@@ -1123,7 +1126,7 @@
     if (state.page==='home') mountHomeHeatMap();
     if (state.page==='scenic') mountScenicMap(qdn.scoped('all'));
     $('#source-caption').innerHTML = state.page==='home'
-      ? '首页 · 地州视角：客流情况、客流来源、游客画像、客流洞察 10 维与州级热力示意 · 演示　'+source('首页口径','home')
+      ? '全市概览 · 地州视角：客流情况、客流趋势、客流来源、游客画像、人群结构、消费能力与州级热力示意 · 演示　'+source('全市概览口径','home')
       : state.page==='live'
       ? '统计分析 · 全域天级客流（最新日、历史趋势、同比）+ 先机 T+2 市州级画像 · 演示　'+source('统计分析口径','now')
       : state.page==='scenic'?'景区视角 · 15 分钟实时实况、实时画像与承载率（百度 LBS）· 演示　'+source('景区实时口径','search')
@@ -1143,7 +1146,7 @@
     window.scrollTo(0,0);
   }
 
-  const detailTabs = [['live','景区实况'],['stats','景区统计'],['monitor','景区监测'],['info','基础信息']];
+  const detailTabs = [['live','景区实况'],['stats','景区统计']];
   const detailSection = (title, body) => `<section class="sd-section"><h3>${title}</h3>${body}</section>`;
   function scrollDetailBlock(key) {
     if (!key || !detail) return;
@@ -1168,6 +1171,43 @@
     }
     detailPanel=active;
     detail.querySelectorAll('[data-detail-panel]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.detailPanel===active)));
+  }
+  function spotThumb(spot) {
+    const palettes={xijiang:['#0d4a7b','#1a87b8','#f0b65c'],xiasi:['#104968','#2d8fa5','#d7a866'],cunba:['#0c3a5e','#1d77a4','#e8884e'],cunchao:['#0e3d5f','#2383a1','#e9b253'],zhenyuan:['#103f66','#2c7ba8','#f1c269']};
+    const [skyLow,skyHigh,sun]=palettes[spot.id]??['#0d446e','#1e7da8','#e7ae5c'];
+    return `<div class="sd-thumb" role="img" aria-label="${spot.name}景区示意图">
+      <svg viewBox="0 0 160 92" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="sdSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${skyLow}"/><stop offset="1" stop-color="${skyHigh}"/></linearGradient>
+          <linearGradient id="sdHill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a2c4a"/><stop offset="1" stop-color="#155c7e"/></linearGradient>
+        </defs>
+        <rect width="160" height="92" fill="url(#sdSky)"/>
+        <circle cx="118" cy="24" r="12" fill="${sun}" opacity=".85"/>
+        <path d="M0 68 L28 40 L46 56 L66 30 L92 62 L114 44 L136 64 L160 46 L160 92 L0 92Z" fill="url(#sdHill)"/>
+        <path d="M0 78 C34 70 62 86 92 76 C118 68 140 82 160 74 L160 92 L0 92Z" fill="#041c31" opacity=".78"/>
+        <path d="M58 58 h16 l-3 -7 h-10 z M62 51 h8 l-2 -5 h-4 z" fill="#d7a15f" opacity=".9"/>
+        <text x="9" y="15" font-size="7" fill="#c8f6ff" opacity=".85">${spot.name}</text>
+      </svg>
+      <span class="sd-thumb-tag">景区示意</span>
+    </div>`;
+  }
+  function detailHeader(spot) {
+    const [lng,lat]=spot.coord;
+    return `<header class="sd-header sd-header-rich">
+      <div class="sd-identity">${spotThumb(spot)}
+        <div class="sd-identity-copy">
+          <small>景区运行详情</small>
+          <h2 id="scenic-heading">${spot.name}</h2>
+          <dl class="sd-basic">
+            <div><dt>所属区县</dt><dd>${qdn.countyName(spot.county)}</dd></div>
+            <div><dt>地图点位</dt><dd>${lng.toFixed(3)}°E，${lat.toFixed(3)}°N · 示意</dd></div>
+            <div><dt>运营信息</dt><dd>待接入景区资源台账</dd></div>
+            <div><dt>高德任务</dt><dd>areaId、voi 待配置</dd></div>
+          </dl>
+        </div>
+      </div>
+      <button data-close="scenic" aria-label="关闭景区详情">×</button>
+    </header>`;
   }
   function openDetail(spot, trigger) {
     focusTarget = trigger;
@@ -1198,12 +1238,6 @@
     </div>`;
   }
   function detailBody(spot, heat) {
-    if (heat) return monitorView(spot,heat);
-    if (detailTab==='info') {
-      const [lng,lat] = spot.coord;
-      const rows = [['景区名称',spot.name],['所属区县',qdn.countyName(spot.county)],['地图点位',`${lng.toFixed(3)}°E，${lat.toFixed(3)}°N · 示意`],['运营信息','待接入景区资源台账'],['高德任务','areaId、voi 待配置']];
-      return detailSection('景区基础信息',`<dl class="sd-information">${rows.map(([key,value])=>`<div><dt>${key}</dt><dd>${value}</dd></div>`).join('')}</dl>`);
-    }
     if (detailTab==='stats') {
       const range=qdn.calendarRange(detailPeriod,detailDate,qdn.historicalEnd);
       const daily=detailPeriod==='month';
@@ -1239,7 +1273,7 @@
         <section class="sd-traffic"><div class="sd-main-kpi"><div><span>${flowLabels.total}<small>${seriesWindow}</small></span><b>${format(spot.base)}<em>人</em></b></div></div>
         <div class="sd-daily-kpis"><div><span>${flowLabels.visitor}</span><b>${format(spot.visitor)}<em>人</em></b></div></div></section>
         <section class="sd-trend"><h3>景区实时客流（15 分钟）</h3>${chart.trend(qdn.trafficSeries(spot),'人',{width:510,height:197,timeLabel:' 起',labels:6})}</section>
-        <section class="sd-image">${searchHeat(spot)}</section></div>`;
+        </div>`+monitorView(spot,heat);
     }
     const forecast = qdn.forecasts[spot.id];
     const peak = qdn.forecastPeak(spot);
@@ -1255,16 +1289,12 @@
       </section><section class="sd-trend"><h3>景区分时客流<span>人</span></h3>
         ${observed.length?chart.trend([...observed,...predicted],'人',{width:510,height:197,timeLabel:' 起',labels:6}):chart.empty('暂无百度 LBS 客流样例')}
         <div class="sd-chart-key"><i></i>已更新客流${forecast?`<i class="forecast-key"></i>预测客流 <span>${forecast.issued} 发布</span>`:''}</div>
-      </section><section class="sd-image">
-        <div class="scenic-heat-metrics"><div><span>搜索指数</span><b>${format(spot.search)}</b><small>指数 · 演示</small></div>
-        <div><span>导航指数</span><b>${format(spot.navi)}</b><small>指数 · 演示</small></div></div>
-        <button class="jump-link" data-detail-tab="monitor">查看监控点位 <span>↗</span></button>
-      </section></div>`;
+      </section></div>`+monitorView(spot,heat);
   }
   function renderDetail() {
     const spot = openSpot;
     if (monitorMap) {monitorMap.remove();monitorMap=undefined;}
-    const heat=detailTab==='monitor'?qdn.scenicHeat(spot):null;
+    const heat=detailTab==='live'?qdn.scenicHeat(spot):null;
     detail.dataset.activeTab=detailTab;
     const statsRange=detailTab==='stats'?qdn.calendarRange(detailPeriod,detailDate,qdn.historicalEnd):null;
     const statsNav=detailTab==='stats'
@@ -1273,15 +1303,15 @@
           <span class="detail-subnav-range">${statsRange.label} · ${dateRangeText(statsRange)} · ${detailPeriod==='month'?'逐日':'按月'}</span>
         </div>`
       : '';
-    detail.innerHTML = `<header class="sd-header"><div><small>景区运行详情</small><h2 id="scenic-heading">${spot.name}</h2></div><button data-close="scenic" aria-label="关闭景区详情">×</button></header>
-    <div class="sd-context"><span>黔东南州 / ${qdn.countyName(spot.county)}</span><span class="scenic-source">${detailTab==='stats'?(detailPanel && detailPanel!=='history'?'高德先机 T+2':'高德历史客流 · 天级'):detailTab==='live'?(publicDetail?'数据来源 · '+scenicTrafficSource:'数据来源 · 高德实时 API'):''}</span>${detailTab==='stats'?
+    detail.innerHTML = `${detailHeader(spot)}
+    <div class="sd-context"><span>黔东南州 / ${qdn.countyName(spot.county)}</span><span class="scenic-source">${detailTab==='stats'?(detailPanel && detailPanel!=='history'?'高德先机 T+2':'高德历史客流 · 天级'):(publicDetail?'数据来源 · '+scenicTrafficSource:'数据来源 · 高德实时 API')}</span>${detailTab==='stats'?
       `<div class="detail-date-controls">${tabs('detail-period',calendarModes,detailPeriod,'景区统计粒度')}
       ${calendarSelect('detail-date',detailPeriod,detailDate,qdn.historicalEnd)}</div>`:
-      (detailTab==='live'?updated(!publicDetail||qdn.publicFlow[spot.id]!=null?liveUpdated:null):'')}<span class="sd-demo">演示数据</span></div>
+      updated(!publicDetail||qdn.publicFlow[spot.id]!=null?liveUpdated:null)}<span class="sd-demo">演示数据</span></div>
     <nav class="sd-tabs" aria-label="景区详情栏目">${detailTabs.map(([key,name])=>`<button data-detail-tab="${key}" aria-pressed="${key===detailTab}">${name}</button>`).join('')}</nav>
     ${statsNav}
     <div class="sd-body">${detailBody(spot,heat)}</div>
-    <footer class="sd-footer"><span>${detailTab==='live'&&publicDetail?'搜索与导航指数 · 仅景区 AOI · 高德演示 · 更新于 '+liveUpdated:''}</span><span>${spot.name}</span></footer>`;
+    <footer class="sd-footer"><span>${detailTab==='live'?'实时客流 · 热力与监控同页 · 仅景区 AOI':''}</span><span>${spot.name}</span></footer>`;
     if (detailTab==='stats') detail.querySelector('.sd-body')?.addEventListener('scroll',syncDetailSubnav,{passive:true});
     if (heat) mountMonitorMap(spot,heat);
   }
@@ -1291,10 +1321,10 @@
     if(!info.open) info.showModal();
   }
   const notes = {
-    home:['首页口径（地州视角 + 客流洞察 + 热力）',
-      `<dl><dt>页面结构</dt><dd>参照「贵州省智慧文旅服务平台」三栏结构：左栏客流情况、客流来源、游客画像；中间黔东南州客流热力图与景区点位；右栏人群结构、消费能力、客流趋势。</dd>
-      <dt>客流洞察维度</dt><dd>按《实时类 API2.0》客流洞察（<code>/rest/rt/fence/profile</code>）10 个维度：性别、年龄、职业、行业、学历、资产等级、消费水平、常驻区县、常驻城市、常驻省份；页面按「来源（省份／城市／区县）— 画像（年龄／性别）— 结构（学历／职业／行业）— 消费能力（资产／消费水平）」分布展示。</dd>
-      <dt>热力图</dt><dd>参照 <code>/rest/rt/fence/heat</code>：15 分钟窗口、100m×100m 网格，取 <code>area_data</code> 网格中心与强度着色，热力度由低到高为蓝→绿→黄→红。接口网格覆盖限 0.01–80 km² 的小范围围栏；首页州级热力为演示示意，景区实时热力见景区详情「景区监测」。</dd>
+    home:['全市概览口径（地州视角 + 天级画像 + 热力）',
+      `<dl><dt>页面结构</dt><dd>三栏结构：左栏客流情况、客流趋势、客流来源；中间黔东南州客流热力图与景区点位；右栏人群结构、消费能力、游客画像。</dd>
+      <dt>画像口径（天级）</dt><dd>客流来源、游客画像、人群结构、消费能力均改为<strong>天级</strong>数据：先机数据集市 T+2（市州级），取近 7 日（${homeBatchStart} 至 ${homeBatchEnd}）样本占比；覆盖常驻省份／城市／区县、年龄／性别、学历／职业大类／行业、资产等级／消费水平共 10 个客流洞察维度。</dd>
+      <dt>热力图</dt><dd>参照 <code>/rest/rt/fence/heat</code>：15 分钟窗口、100m×100m 网格，取 <code>area_data</code> 网格中心与强度着色，热力度由低到高为蓝→绿→黄→红。接口网格覆盖限 0.01–80 km² 的小范围围栏；全市概览州级热力为演示示意，景区实时热力与监控同页，见景区弹窗「景区实况」。</dd>
       <dt>两套时钟</dt><dd>全域客流只有天级（最新 ${latestDay}），景区 15 分钟实时快照 ${liveUpdated}；左上客流情况同时标注两者，不混算。</dd>
       <dt>中栏指标带</dt><dd>A级景区数 65 家（5A 1、4A 23、3A 41，来源：黔东南州人民政府《黔东南州A级景区名录》2025-08）；监测景区数按已接入点位统计；景区实时客流与最高景区承载率取自 15 分钟实时快照，承载率下方滚动展示各景区承载率。</dd>
       <dt>客流情况</dt><dd>左上「客流情况」可在<strong>总客流 / 访客流</strong>间切换；景区客流改为<strong>近 7 日累计</strong>（5 个景区按日客流指数累计）并标注同比，同比为这 7 日与上年同期同日对比。</dd>
@@ -1306,17 +1336,16 @@
       <dt>先机画像</dt><dd>先机数据集市 130 个标签按 T+2 更新，市州级，按月／季／年统计期取数。</dd>
       <dt>指标</dt><dd>总客流含本地常住居民；访客流为非本地常住居民及短期到访者，两者独立返回，不支持相减推算。</dd></dl>`],
     search:['景区实时口径（仅景区 AOI）',
-      `<dl><dt>范围</dt><dd>15 分钟实时客流与搜索／导航指数仅支持景区等 AOI，不支持黔东南全域；实时类接口只存最近 96 小时。</dd>
+      `<dl><dt>范围</dt><dd>15 分钟实时客流仅支持景区等 AOI，不支持黔东南全域；实时类接口只存最近 96 小时。景区弹窗内不再展示搜索／导航指数。</dd>
       <dt>客流</dt><dd>15 分钟窗口的总客流、访客流；在园人数与瞬时承载率来自百度 LBS（非高德），承载率 = 在园人数 ÷ 核定瞬时承载量。</dd>
-      <dt>搜索 / 导航指数</dt><dd>两项指数按 15 分钟窗口输出，不含关注热度。</dd>
-      <dt>景区画像</dt><dd>景区弹窗内不再提供 15 分钟实时画像；性别、年龄、学历、职业 4 个维度改为天级（先机 T+2），按所选周期取数，放在详情「景区统计 → 景区画像」。热力网格见详情「景区监测」。</dd></dl>`],
+      <dt>景区画像</dt><dd>景区弹窗内不再提供 15 分钟实时画像；性别、年龄、学历、职业 4 个维度改为天级（先机 T+2），按所选周期取数，放在详情「景区统计 → 景区画像」。实时热力与监控合并进「景区实况」，基础信息与图片固定在最上方。</dd></dl>`],
     insight:['景区热力口径',
       '<p>按 <code>/rest/rt/fence/heat</code> 的网格中心及客流值绘制。<strong>仅景区有热力</strong>，固定 100m×100m 网格、15 分钟窗口，地图不提供更细缩放；景区范围须在 0.01–80 km²。</p>'],
     amap:['总客流 / 访客流与全域口径',
       `<dl><dt>总客流</dt><dd>特定时间段内聚集于某地理区域的所有人群数量，含本地常住居民，对应 <code>total_flow</code>。</dd>
       <dt>访客流</dt><dd>特定时间段内聚集于某地理区域的非本地常住居民或短期到访者，对应 <code>visit_flow</code>。</dd>
       <dt>口径说明</dt><dd>${flowDefinitions}本地常住居民判定以高德口径为准。</dd>
-      <dt>数据粒度</dt><dd>黔东南全域仅天级输出，支持同比；景区级支持实时（15 分钟）。两指标分别请求。景区弹窗内的画像统一为天级（先机 T+2），放在「景区统计 → 景区画像」；首页客流洞察仍为 15 分钟实时。</dd></dl>`],
+      <dt>数据粒度</dt><dd>黔东南全域仅天级输出，支持同比；景区级支持实时（15 分钟）。两指标分别请求。景区弹窗内的画像统一为天级（先机 T+2），放在「景区统计 → 景区画像」；全市概览的客流来源／游客画像／人群结构／消费能力也为天级（先机 T+2）。</dd></dl>`],
     batch:['统计汇总口径',
       '<dl><dt>历史客流</dt><dd>按查询日回溯 365 天，输出每日客流指数。月／季／年趋势由日指数另行加工，需确认可否加总或求均值及单位可比性。日累计到访与周期独立游客需独立数据。</dd><dt>同比口径</dt><dd>同比按所选月／季／年维度计算：周期完整则完整周期比完整周期；周期未完整则取已发生天数，比去年同期到今天数一致的数据。逐月明细按「完整月比完整月，未完整月比去年同期至今」。</dd><dt>先机 T+2</dt><dd>标签按 T+2 更新，周期筛选后标注实际覆盖、批次和样本。常驻地为推理型、活跃地为统计型，分别展示。<code>UV</code> 为人口指数。</dd></dl>'],
     public:['公共数据来源（非高德）',
@@ -1392,7 +1421,7 @@
       if (body) body.scrollTop=scroll;
       return;
     }
-    if(d.detailTab) {
+    if(d.detailTab && detailTabs.some(([key])=>key===d.detailTab)) {
       detailTab=d.detailTab;
       renderDetail();
       if(detailTab==='stats') scrollDetailBlock(detailPanel||'history');
